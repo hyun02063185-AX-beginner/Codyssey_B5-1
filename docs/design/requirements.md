@@ -1,0 +1,116 @@
+# 요구사항 대응표 — B5-1 Mini Redis
+
+- 기준: Owner 제공 공식 미션 원문(Notion 비공개 페이지, 2026-12-14 확인). 공식 플랫폼과의 직접 대조는 하지 않았다.
+- 이 문서는 **요약·대응표**다. 원문 전문은 복제하지 않으며, 출력 형식처럼 구현에 그대로 필요한 짧은 문자열만 인용한다.
+- 구분: **F** = 공식 필수 요구 · **C** = 공식 제약 · **B** = 공식 보너스(필수 아님) · **D** = 원문에 없는 세부 규칙에 대한 **구현자 설계 선택**(공식 요구 아님).
+- 테스트 ID는 [test-plan.md](test-plan.md)를 따른다. 상태는 모두 `미구현`(M0).
+
+## 1. 공식 필수 요구 (F)
+
+### 자료구조
+
+| ID | 요구 (요약) | 설계 대응 | 테스트 |
+| --- | --- | --- | --- |
+| F-01 | 이중 연결 리스트: 노드 `prev`·`next`·`data` | `dlinkedlist.Node` | T-DL-01 |
+| F-02 | 메서드 `insert_front`, `insert_back`, `remove_front`, `remove_back`, `remove_node`, `move_to_front` | `dlinkedlist.DoublyLinkedList` (센티넬 head/tail) | T-DL-02~08 |
+| F-03 | 모든 삽입·삭제·이동 O(1) | 노드 참조로만 조작, 순회 없음 | T-DL-09 (구조 검사) |
+| F-04 | 해시맵 메서드 `put`, `get`, `remove`, `contains`, `keys`, `size` | `hashmap.HashMap` | T-HM-01~06 |
+| F-05 | 해시 함수 직접 설계 | FNV-1a 64-bit (UTF-8 바이트 단위) — `hash()` 미사용 | T-HM-07 |
+| F-06 | 충돌 해결은 체이닝 (권장: 이중 연결 리스트 재사용) | 버킷마다 `DoublyLinkedList` 재사용 | T-HM-08 |
+| F-07 | 로드 팩터 0.75 **초과** 시 버킷 2배 확장 | 삽입 후 `size / capacity > 0.75`이면 2배 + 재해싱 | T-HM-09~10 |
+| F-08 | 최소 힙 메서드 `push`, `pop`, `peek`, `size` | `minheap.MinHeap` | T-HP-01~04 |
+| F-09 | `_heapify_up`, `_heapify_down` 구현 | 배열(list) 기반 완전 이진 트리 | T-HP-05 |
+| F-10 | `(expire_at, key)` 요소 처리 | 튜플 비교(시간 → 키) | T-HP-06 |
+
+### 공통 규칙 · String 명령
+
+| ID | 요구 (요약) | 설계 대응 | 테스트 |
+| --- | --- | --- | --- |
+| F-11 | 키 기반 명령 실행 전 만료 확인, 만료 키는 삭제 후 없는 키로 처리 | `Store._expire_if_needed(key)` + D-04 | T-TTL-05~08 |
+| F-12 | 출력 형식 `OK` / `(nil)` / `(integer) N` / `(error) ...` | `resp.py` 포매터 | T-CLI-01 |
+| F-13 | `SET key value` → `OK`, 성공 시 LRU 갱신 | `Store.set` | T-ST-01, T-LRU-02 |
+| F-14 | SET 덮어쓰기 시 기존 TTL 삭제 | `entry.expire_at = None` (힙 항목은 stale) | T-TTL-09 |
+| F-15 | `GET key` → 없거나 만료면 `(nil)`, 있으면 `"value"` | `Store.get` | T-ST-02~03 |
+| F-16 | GET은 반환 성공 시에만 LRU 갱신 (만료 삭제 시 갱신 없음) | 성공 경로에서만 `move_to_front` | T-LRU-03~04 |
+| F-17 | `DEL key` → `(integer) 1` / `(integer) 0` | `Store.delete` | T-ST-04 |
+| F-18 | DEL 시 데이터·LRU·TTL 구조에서 함께 제거 | 해시맵·LRU 노드 제거 + 힙 항목 stale 처리 | T-ST-05, T-TTL-10 |
+| F-19 | `EXISTS key` → `(integer) 1/0` | `Store.exists` | T-ST-06 |
+| F-20 | `DBSIZE` → `(integer) N` | `HashMap.size()` | T-ST-07 |
+| F-21 | `KEYS` → 전체 키 배열 (순서 무관, 패턴 매칭 없음), 비면 `(empty array)` 허용 | `1. "k"` 번호 형식 (원문 예시) | T-ST-08~09 |
+
+### 메모리 · LRU
+
+| ID | 요구 (요약) | 설계 대응 | 테스트 |
+| --- | --- | --- | --- |
+| F-22 | `CONFIG SET maxmemory bytes`: 0 이상 정수, 0 = 무제한, 성공 `OK` | `Store.set_maxmemory` | T-MEM-01~03 |
+| F-23 | 정수 파싱 실패 → 정수 에러 표준 | `parse_int` 공통 함수 | T-ERR-03 |
+| F-24 | `INFO memory`에 `used_memory`, `maxmemory`, `evicted_keys` 최소 포함 | `key:value` 줄 3개 | T-MEM-04 |
+| F-25 | `used_memory = Σ(len(utf8(key)) + len(utf8(value)))`, 자료구조 오버헤드 제외 | 엔트리별 `nbytes` 저장, 증감 갱신 | T-MEM-05~07 |
+| F-26 | maxmemory > 0이고 SET 후 초과하면 이하가 될 때까지 LRU부터 제거 | `Store._evict_until_fit()` (LRU 리스트 tail부터) | T-LRU-05~06 |
+| F-27 | 제거된 키는 `evicted_keys` 누적 | LRU 제거에서만 +1 (만료·DEL은 제외, D-08) | T-LRU-07 |
+| F-28 | 단일 엔트리(키+값)가 maxmemory 초과 → 저장 거부, OOM 에러 | SET 첫 단계에서 검사, 상태 무변경 (D-07) | T-LRU-08 |
+
+### TTL
+
+| ID | 요구 (요약) | 설계 대응 | 테스트 |
+| --- | --- | --- | --- |
+| F-29 | `EXPIRE key seconds`: 없는 키 `(integer) 0`, 설정 시 `(integer) 1` | `Store.expire` | T-TTL-01~02 |
+| F-30 | seconds ≤ 0이면 즉시 만료 처리 허용 (존재하면 삭제 후 `(integer) 1`) | 즉시 삭제 채택 | T-TTL-03 |
+| F-31 | `TTL key`: 없음 `-2`, 만료 없음 `-1`, 있으면 남은 초 | `Store.ttl` (반올림 D-05) | T-TTL-04 |
+| F-32 | 힙으로 가장 빠른 만료를 빠르게 찾는다 (lazy deletion 등은 구현 선택) | 힙 + stale 항목 lazy 폐기 (D-06) | T-TTL-11~13 |
+
+### CLI · 에러 · 파싱
+
+| ID | 요구 (요약) | 설계 대응 | 테스트 |
+| --- | --- | --- | --- |
+| F-33 | `mini-redis> ` 프롬프트 REPL, 파싱·실행·출력 반복 | `cli.repl(input, output)` | T-CLI-02 |
+| F-34 | `exit` / `quit` 종료 | 대소문자 무시 | T-CLI-03 |
+| F-35 | 알 수 없는 명령: `(error) ERR unknown command '<cmd>'` | 입력 그대로 표시 (D-10) | T-ERR-01 |
+| F-36 | 인자 개수 오류: `(error) ERR wrong number of arguments for '<cmd>' command` | 명령명 대문자 표기 (D-10) | T-ERR-02 |
+| F-37 | 정수 파싱 실패: `(error) ERR value is not an integer or out of range` | 공통 | T-ERR-03 |
+| F-38 | OOM: `(error) OOM command not allowed when used_memory > 'maxmemory'` | 공통 | T-LRU-08 |
+| F-39 | 값 파싱: 공백 없는 값 / 큰따옴표 값 중 최소 하나 지원 | **둘 다 지원** (D-09) | T-PAR-01~06 |
+| F-40 | 실행 예시(원문 §8)와 같은 흐름 재현 (참고 예시, 정답 아님) | 시나리오 테스트 | T-E2E-01 |
+
+## 2. 공식 제약 (C)
+
+| ID | 제약 (요약) | 대응 | 테스트 |
+| --- | --- | --- | --- |
+| C-01 | Python 3.8 이상 | 3.8 호환 문법만 사용, 표준 라이브러리만 | T-CON-02 (+ 3.8 실행 확인, 미검증) |
+| C-02 | `dict`, `set`, `collections` 사용 금지; 내장 컬렉션으로 해시맵·캐시 대체 금지 | AST 정적 검사 테스트 | T-CON-01 |
+| C-03 | 고정 길이 배열·인덱스 접근 수준은 제한적 허용 | 버킷 배열·힙 배열에 `list` 사용 (D-01) | — |
+| C-04 | 자료구조별 독립 모듈/파일 | `dlinkedlist.py` · `hashmap.py` · `minheap.py` | T-CON-03 |
+| C-05 | 핵심 클래스·함수 주석/docstring | 공개 클래스·메서드 docstring 검사 | T-CON-04 |
+| C-06 | 네트워크·영속성·복합 자료형(List/Set/Sorted Set)·동시성 범위 밖 | 구현하지 않음 | — |
+
+## 3. 보너스 (B) — 필수 아님, M1 범위 밖 (Owner 별도 결정)
+
+| ID | 과제 | 비고 |
+| --- | --- | --- |
+| B-1 | 동적 배열 직접 구현 (append/get/set/remove, capacity 2배) | 버킷 테이블·힙 저장소에 적용 가능. 적용 시 C-03 의존 감소 |
+| B-2 | 스택/큐/덱 조사 → `STACK_QUEUE_DEQUE.md` | 문서 과제 |
+| B-3 | 이진 트리 + 전위/중위/후위/레벨 순회 | 힙 = 배열로 표현한 완전 이진 트리 관점 |
+| B-4 | BST 삽입/탐색/삭제 + 중위 순회 정렬 | |
+| B-5 | `PUBLISH` / `SUBSCRIBE` 채널 메시징 | 연결 리스트를 구독자 버퍼로 재사용. 단일 프로세스 REPL에서의 구독 표현 방식은 별도 설계 필요 |
+
+## 4. 설계 선택 (D) — 원문에 규정 없음, 구현자 결정 · Owner 검토 대상
+
+| ID | 쟁점 | 선택 | 이유 |
+| --- | --- | --- | --- |
+| D-01 | C-02의 허용 범위 해석 | `list`는 "고정 길이 배열"로만 사용 (버킷 배열, 힙 저장소, `keys()` 반환값). `dict`/`set` 리터럴·`collections`·이를 내부 사용하는 `shlex`·`functools.lru_cache`·`heapq`(원리 대체) 사용 안 함. 명령 분기는 `if/elif` | 원문의 "내장 컬렉션으로 해시맵/캐시 대체 금지" 취지. 언어 내부(`__dict__`, kwargs)는 대상 아님 |
+| D-02 | 해시 함수 | FNV-1a 64-bit, 키를 UTF-8 바이트로 인코딩 후 계산, `& (capacity-1)`로 인덱스 (capacity는 2의 거듭제곱, 초기 8) | 직접 설계·설명 가능, 한글 키도 바이트 단위로 균일 처리, Python `hash()`의 실행마다 바뀌는 salt 회피 |
+| D-03 | 로드 팩터 경계 | 삽입으로 크기가 늘어난 **직후** `size/capacity > 0.75`이면 확장. 정확히 0.75는 확장하지 않음 (8칸에 6개 유지, 7개째에 16칸) | 원문 "초과" 문구 그대로 |
+| D-04 | 만료 정리 시점 | ① 키 기반 명령은 해당 키를 먼저 검사(lazy) ② **모든 명령 실행 전** 힙 top부터 만료된 항목을 정리(active sweep) | DBSIZE/KEYS/INFO의 키 수·used_memory가 만료 키를 포함하지 않도록. 비용은 만료된 항목 수에 비례 |
+| D-05 | TTL 남은 초 반올림 | `floor(expire_at - now)`, 최소 0 | 원문 예시(`EXPIRE 3` 직후 `TTL` → 2)와 일치 |
+| D-06 | 오래된 힙 항목 | 힙은 `(expire_at, key)`만 저장. pop한 항목은 해시맵의 현재 엔트리 `expire_at`과 **같을 때만** 유효, 아니면 버림(lazy deletion). 재EXPIRE·SET 덮어쓰기·DEL·재삽입 모두 같은 규칙으로 처리 | 원문 허용 전략. 힙 임의 삭제(O(n)) 불필요 |
+| D-07 | OOM 거부된 덮어쓰기 | 기존 값·TTL·LRU 위치·used_memory 모두 보존 | 실패한 명령은 상태를 바꾸지 않는 원칙 |
+| D-08 | `evicted_keys` 대상 | LRU 제거만 계수. TTL 만료·DEL은 미포함 | 원문 "제거된 키"를 LRU 제거 문맥으로 해석. 실제 Redis도 만료는 `expired_keys`로 별도 집계 |
+| D-09 | 값·키 파싱 | 공백 구분 토큰 + 큰따옴표 토큰(공백 포함 가능, `\"`·`\\` 이스케이프). 따옴표는 저장 값에 포함하지 않음. 닫히지 않은 따옴표 → `(error) ERR unbalanced quotes in request`. 빈 줄은 무출력 | 원문 예시 `SET user:1 "Alice"` → used_memory 계산이 따옴표 제외일 때만 예시(22)와 일치 |
+| D-10 | 명령명 표기 | 명령명은 대소문자 무시. unknown 에러는 입력 그대로, 인자 개수 에러는 대문자 명령명(`'GET'`) | 원문 에러 예시와 일치 |
+| D-11 | `CONFIG SET maxmemory`로 한도를 낮춘 경우 | **즉시 LRU 제거**하여 `used_memory ≤ maxmemory` 유지 (Owner 확인 필요 — 원문은 "SET 이후"만 규정) | 불변식을 항상 유지해 설명·테스트가 단순 |
+| D-12 | 음수 maxmemory, 범위 | 음수·비정수 → 정수 에러 | 원문 "0 이상의 정수" |
+| D-13 | EXISTS·EXPIRE·TTL의 LRU 갱신 | 갱신하지 않음 (SET·GET 성공만) | 원문이 SET/GET만 명시 |
+| D-14 | 지원 외 CONFIG 파라미터·하위 명령, INFO 다른 섹션 | `CONFIG SET <other>` → `(error) ERR unsupported CONFIG parameter '<p>'`; `INFO`(인자 없음)·`INFO memory` → 메모리 섹션; 그 외 섹션 → 빈 출력 | 범위 밖 기능을 명확히 거부 |
+| D-15 | 값 출력 | `"value"` 형태, 값 안의 `"`·`\`는 이스케이프해 표시 | 입력 규칙(D-09)과 대칭 |
+| D-16 | 시간 소스 | `Store(clock=time.monotonic)` 주입 | TTL 테스트를 sleep 없이 결정적으로 수행, 시스템 시계 변경 영향 제거 |
+| D-17 | 콘솔 인코딩 (Windows) | REPL 시작 시 stdin/stdout을 UTF-8로 재설정(`reconfigure`, 3.7+) — M1에서 실제 콘솔·파이프 입력 모두 확인 | 한글 키/값의 used_memory가 콘솔 코드페이지에 좌우되지 않도록 |

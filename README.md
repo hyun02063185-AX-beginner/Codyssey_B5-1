@@ -9,15 +9,17 @@ LRU 제거·TTL 만료·메모리 제한을 갖춘 **CLI 기반 Mini Redis**를 
 
 | 항목 | 상태 |
 | --- | --- |
-| 단계 | **M0 착수·설계 준비 완료 — 제품 소스 구현 미착수** |
+| 단계 | **M1.1 핵심 자료구조 구현 완료** (이중 연결 리스트·해시맵·최소 힙) — Store·CLI 미구현 |
 | START_GATE | PASS (근거·미확인 사항은 [START](docs/mission/START.md)) |
-| 다음 단계 | Owner 설계 검토 → M1 구현 범위 확정 |
+| FEATURE_GATE | PARTIAL — F-01~F-10 PASS, F-11~F-40 미구현 |
+| 다음 단계 | Owner 검토 → M1.2 Store (LRU·TTL·메모리) |
 
 ## 실행 환경
 
 - Python **3.8 이상** (표준 라이브러리만 사용, 외부 패키지 없음)
 - Redis 서버·WSL·Docker 불필요
-- 실행·테스트 명령은 M1 구현 후 이 절에 추가한다 (예정: `python -m mini_redis`, `python -m unittest discover -s tests`)
+- 테스트: `python -m unittest discover -s tests -v` (Python 3.14.6에서 39 PASS, 3.8 실행은 미검증)
+- CLI 실행(`python -m mini_redis`)은 M1.3 이후
 
 ## 문서
 

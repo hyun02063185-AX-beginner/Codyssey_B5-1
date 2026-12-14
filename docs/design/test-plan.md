@@ -1,4 +1,4 @@
-# 테스트 계획 — B5-1 Mini Redis (M0, 구현 전)
+# 테스트 계획 — B5-1 Mini Redis (M1.1: 자료구조 3종 실행 완료)
 
 - 러너: `python -m unittest discover -s tests -v` (표준 라이브러리, 외부 설치 없음)
 - 시간: `Store(clock=FakeClock())` 주입으로 TTL을 sleep 없이 검증 (D-16). 실제 시간 경과 확인은 수동 실측 1회로 evidence에 기록.
@@ -17,7 +17,7 @@
 | T-DL-06 | 분리된 노드 재제거 → `ValueError` | F-02 |
 | T-DL-07 | `move_to_front` 중간·끝·이미 front | F-02 |
 | T-DL-08 | 역방향 연결(prev) 무결성: 앞→뒤 / 뒤→앞 순회가 서로 역순 | F-01 |
-| T-DL-09 | O(1) 구조 확인: 연산이 리스트 길이와 무관한 고정 포인터 조작임을 코드 리뷰 + 10만 노드에서 `move_to_front` 반복 시간이 길이에 비례하지 않음(참고 측정) | F-03 |
+| T-DL-09 | O(1) 구조 확인 (시간 측정 대신 결정적 검사로 변경): ① 필수 6개 메서드의 AST에 `for`/`while` 없음, 순회 도구 호출 없음 ② 1만 노드 리스트에서 `iter_nodes`·`__iter__`를 예외로 막은 상태로 6개 연산 성공 | F-03 |
 | T-HM-01~06 | `put/get/remove/contains/keys/size` 정상·없는 키·덮어쓰기(크기 불변) | F-04 |
 | T-HM-07 | `fnv1a_64` 알려진 벡터: `""` → `0xcbf29ce484222325`, `"a"` → `0xaf63dc4c8601ec8c`; 한글 키가 UTF-8 바이트로 계산됨; 실행 간 결정적 | F-05, D-02 |
 | T-HM-08 | 강제 충돌 해시(항상 0)로 100개 키 put/get/remove/덮어쓰기 | F-06 |
@@ -25,7 +25,9 @@
 | T-HM-10 | 확장 후 모든 키 조회·삭제 가능, 1,000개 삽입 시 cap이 2의 거듭제곱이며 `size/cap ≤ 0.75` | F-07 |
 | T-HP-01~04 | `push/pop/peek/size`, 빈 힙 `None` | F-08 |
 | T-HP-05 | 무작위 1,000개 push 후 pop 순서가 정렬 결과와 같음 (비교용 `sorted`는 테스트에서만) | F-09 |
-| T-HP-06 | `(expire_at, key)` 튜플: 시간 우선, 동시각은 키 순 | F-10 |
+| T-HP-06 | `(expire_at, key)` 튜플: 시간 우선, 동시각은 키 순, 완전 중복 허용; `<`만 지원하는 객체로도 동작 | F-10 |
+| T-HP-07 | 용량 경계: cap 2에서 3번째 push → cap 4, 요소 보존, pop 후 축소 없음; 잘못된 capacity → `ValueError` | F-09, D-18 |
+| T-HP-08 | 시드 고정 무작위 push/pop 반복 후 매 단계 힙 조건(`items[parent] ≤ items[child]`)과 `_size` 이후 칸 `None` 확인 | F-09, D-18 |
 
 ## 2. Store · 명령 테스트
 
@@ -96,10 +98,11 @@
 
 | 테스트 | 내용 | 요구 |
 | --- | --- | --- |
-| T-CON-01 | `mini_redis/*.py` AST에서 `dict`/`set` 호출·리터럴·컴프리헨션, `collections`·`shlex`·`heapq`·`functools.lru_cache` import 없음 | C-02, D-01 |
+| T-CON-01 | `mini_redis/*.py` AST에서 `dict`/`set`/`frozenset`/`hash`/`sorted` 호출, dict·set 리터럴·컴프리헨션, `append/extend/insert/sort` 메서드 호출, `collections`·`heapq`·`bisect`·`shlex`·`functools`·`queue`·`array` import 없음. 핵심 3개 모듈은 `typing`(+ hashmap의 `.dlinkedlist`)만 import. `list.pop/remove` 호출은 자체 메서드명과 겹쳐 자동 검사에서 제외하고 리뷰로 확인 | C-02, D-01 |
 | T-CON-02 | `ast.parse(src, feature_version=(3, 8))` 통과 (문법 수준) | C-01 |
 | T-CON-03 | `dlinkedlist.py`·`hashmap.py`·`minheap.py`가 각각 해당 클래스를 정의 | C-04 |
-| T-CON-04 | 공개 클래스·공개 메서드 docstring 존재 | C-05 |
+| T-CON-04 | 모듈·공개 클래스·공개 메서드와 `_heapify_up`·`_heapify_down`·`_grow`·`_resize` docstring 존재 | C-05 |
+| T-CON-05 | `mini_redis/`·`tests/`의 import가 표준 라이브러리 허용 목록 또는 로컬 패키지뿐 (3.8에는 `sys.stdlib_module_names`가 없어 명시 목록 사용) | C-01 |
 
 ## 5. 수동 실측 (evidence 기록 대상)
 
@@ -109,3 +112,14 @@
 | M-02 | Windows 콘솔 한글 키/값 SET → INFO used_memory | D-17 확인 |
 | M-03 | Python 3.8 실제 인터프리터로 전체 테스트 | 현재 PC에 3.8 미설치 — 방법은 RESUME 결정 사항 |
 | M-04 | 교육장 Mac에서 clone → 테스트 실행 | 환경 독립 재개 확인 |
+
+## 6. 실행 결과
+
+### M1.1 (2026-12-14, `feat/m1-core`)
+
+- 명령: `python -m unittest discover -s tests -v` · Python **3.14.6** · Windows 11
+- 결과: **39 tests, 39 passed, 0 failed** (Codex 구현 후 1회, Lead 독립 검증 1회 — 같은 결과)
+- 대상: T-DL-01~09, T-HM-01~10, T-HP-01~08, T-CON-01~05 → **PASS**
+- 검사기 신뢰도 확인(Lead, 임시 사본): `dict()` 삽입, `import heapq`, `list.append` 사용, `move_to_front` 안 순회, 확장 조건 `>=` — 5개 변형 모두 해당 테스트가 **실패로 검출**
+- **미실시:** §2 Store·명령(T-ST, T-MEM, T-LRU, T-TTL), §3 파서·에러·CLI(T-PAR, T-ERR, T-CLI, T-E2E) — 구현 범위 밖. §5 수동 실측 M-01~M-04 미실시
+- **미검증:** Python 3.8 인터프리터 실행 (T-CON-02는 3.8 문법 파싱·주석 검사만 수행)

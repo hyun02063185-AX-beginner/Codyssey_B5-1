@@ -1,6 +1,6 @@
 # 구현 설계 — B5-1 Mini Redis (M0 설계안, 구현 전)
 
-> 상태: **설계 후보 · Owner 검토 대기.** 제품 소스는 아직 없다. 공식 요구(F/C)와 설계 선택(D)의 구분은 [requirements.md](requirements.md)를 따른다.
+> 상태: M0 설계 승인(417f06f) 후 **M1.1에서 §2 자료구조 3종 구현** (`feat/m1-core`). §3 이후(Store·CLI)는 설계 단계이며 미구현이다. 공식 요구(F/C)와 설계 선택(D)의 구분은 [requirements.md](requirements.md)를 따른다.
 
 ## 1. 모듈 구성 (Python 3.8, 표준 라이브러리만)
 
@@ -37,21 +37,24 @@ tests/
   - `remove_front() → data | None`, `remove_back() → data | None` (빈 리스트는 `None`).
   - `remove_node(node) → data` — 이미 분리된 노드 재제거는 `ValueError`(분리 시 `prev/next = None`으로 표시).
   - `move_to_front(node)` = 분리 + 앞 연결, O(1).
-  - `__len__`(카운터 유지), `__iter__`(앞→뒤, 테스트·KEYS·체인 탐색용 O(n)).
+  - `__len__`(카운터 유지), `__iter__`(data 앞→뒤), `iter_nodes()`(노드 앞→뒤, 해시맵 체인 탐색용), `peek_front()`/`peek_back()` — 순회 도구는 O(n)이며 필수 6개 메서드 안에서는 쓰지 않는다(반복문 없음, T-DL-09).
+  - 다른 리스트의 노드를 넘기는 오용은 검출하지 않는다(D-19). 노드 필드는 원문대로 `prev`·`next`·`data` 셋뿐이다.
 - LRU에서의 의미: **front = 가장 최근 사용(MRU), back = 가장 오래 사용 안 함(LRU)**.
 
 ### 2-2. 체이닝 해시맵 (`hashmap.py`)
 
-- `fnv1a_64(key: str) → int`: `key.encode("utf-8")` 바이트마다 `h ^= b; h = (h * 1099511628211) & 0xFFFFFFFFFFFFFFFF`, 초기값 `14695981039346656037` (D-02).
+- `fnv1a_64(key: str) → int` — 기존 FNV-1a 알고리즘을 **직접 구현**한다. 내장 `hash()`는 쓰지 않는다(문자열 해시가 실행마다 달라지는 salt 적용, 직접 설계 요구 불충족). str 이외는 `TypeError`: `key.encode("utf-8")` 바이트마다 `h ^= b; h = (h * 1099511628211) & 0xFFFFFFFFFFFFFFFF`, 초기값 `14695981039346656037` (D-02).
 - 버킷: 길이 `capacity`인 `list`, 각 칸은 `None` 또는 `DoublyLinkedList`(필요 시 생성). 노드 `data`는 `(key, value)` 쌍을 담는 작은 `_Pair` 객체(`__slots__`).
 - `put(key, value)`: 체인에서 키 탐색 → 있으면 값 교체(크기 불변, 확장 없음) / 없으면 `insert_back`, `size += 1`, 이후 `size / capacity > 0.75`면 `_resize(capacity * 2)` (D-03).
-- `get(key, default=None)`, `contains(key)`, `remove(key) → bool`, `keys() → list`, `size()`.
+- `get(key, default=None)`, `contains(key)`, `remove(key) → bool`, `keys() → list`, `size()`, (테스트·설명용) `capacity()`, `load_factor()`.
+- `keys()`는 `[None] * size` 배열을 만들어 인덱스로 채운다. 이 결과는 출력용 단순 시퀀스이며 핵심 저장 구조가 아니다(D-01).
 - `_resize`: 새 버킷 배열을 만들고 모든 쌍을 새 인덱스로 재삽입(rehashing). 축소는 하지 않는다(요구 없음).
 - 복잡도: 평균 O(1), 최악 O(n)(모든 키 충돌). 테스트에서 해시 함수를 주입해 강제 충돌을 만든다(`HashMap(hash_fn=...)`, 기본 FNV-1a).
 
 ### 2-3. 최소 힙 (`minheap.py`)
 
 - 배열 기반 완전 이진 트리: 부모 `(i-1)//2`, 자식 `2i+1`, `2i+2`.
+- 저장소(D-18): `_items = [None] * capacity`(초기 8)와 논리 크기 `_size`를 직접 관리한다. `_size == capacity`에서 push하면 `_grow()`가 2배 크기 새 배열을 만들어 인덱스로 복사한다(O(n), 분할 상환 O(1)). 축소는 하지 않는다. pop 후 비운 칸은 `None`으로 되돌린다. `list.append`·`heapq`·정렬로 대체하지 않는다. 보너스 B-1(범용 동적 배열)과는 구분한다.
 - `push(item)` → 끝에 추가 후 `_heapify_up`, `pop()` → 루트와 마지막 교환·제거 후 `_heapify_down`, `peek()`, `size()`. 빈 힙의 `pop/peek`은 `None`.
 - 요소 비교는 `<` 연산만 사용 → `(expire_at, key)` 튜플이 시간 우선, 동률이면 키 문자열 순으로 정렬된다(F-10).
 
@@ -92,14 +95,14 @@ tests/
 
 | 명령 | 흐름 |
 | --- | --- |
-| `SET k v` | ① `nbytes` 계산 ② `maxmemory > 0 and nbytes > maxmemory` → OOM, **상태 무변경**(D-07) ③ `_expire_if_needed(k)` ④ 기존 Entry면 `used_memory += nbytes - old`, 값 교체, `expire_at = None`(F-14), `move_to_front` / 없으면 Entry 생성·`put`·`insert_front`, `used_memory += nbytes` ⑤ `_evict_until_fit()` — 방금 쓴 키는 front에 있고 단독으로 한도 이하이므로 제거 대상이 되기 전에 루프가 끝난다 ⑥ `OK` |
-| `GET k` | `_expire_if_needed(k)` → 없으면 `None`(nil, LRU 무변경) / 있으면 `move_to_front` 후 값 (F-16) |
+| `SET k v` | ⓪ 명령 전 만료 정리(`_purge_expired`, `_expire_if_needed(k)`) — OOM 여부와 무관 ① `nbytes` 계산 ② `maxmemory > 0 and nbytes > maxmemory` → OOM, **살아 있는 기존 엔트리 무변경**(D-07) ③ 기존 Entry면 `used_memory += nbytes - old`, 값 교체, `expire_at = None`(F-14), `move_to_front` / 없으면 Entry 생성·`put`·`insert_front`, `used_memory += nbytes` ④ `_evict_until_fit()` — 방금 쓴 키는 front에 있고 단독으로 한도 이하이므로 제거 대상이 되기 전에 루프가 끝난다 ⑤ `OK` |
+| `GET k` | `_expire_if_needed(k)` → 없으면 `None`(nil). 실패한 GET은 LRU 순서를 바꾸지 않지만 만료된 엔트리는 이 단계에서 삭제된다 / 있으면 `move_to_front` 후 값 (F-16, D-13) |
 | `DEL k` | `_expire_if_needed(k)` → 있으면 `_remove_entry` → 1, 없으면 0 |
 | `EXISTS k` | `_expire_if_needed(k)` → 1/0, LRU 무변경 (D-13) |
 | `DBSIZE` / `KEYS` | (`_purge_expired` 이후) `size()` / `keys()` |
 | `EXPIRE k s` | `s` 정수 파싱(실패 → 정수 에러) → `_expire_if_needed(k)` → 없으면 0 → `s ≤ 0`이면 `_remove_entry`, 1 (F-30) → 아니면 `expire_at = now + s`, `heap.push((expire_at, k))`, 1 |
 | `TTL k` | `_expire_if_needed(k)` → 없으면 -2 → `expire_at is None`이면 -1 → `max(0, floor(expire_at - now))` (D-05) |
-| `CONFIG SET maxmemory n` | 0 이상 정수 검사 → 설정 → `_evict_until_fit()` (D-11) → OK |
+| `CONFIG SET maxmemory n` | 0 이상 정수 검사 → 설정 → 필요하면 즉시 `_evict_until_fit()` (D-11, Owner 승인 설계 선택 · 공식 요구 아님) → OK |
 | `INFO [memory]` | `used_memory:N`, `maxmemory:N`, `evicted_keys:N` 세 줄 |
 
 ### 원문 실행 예시 대조 (설계상 계산)

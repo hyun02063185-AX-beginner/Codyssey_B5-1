@@ -3,7 +3,7 @@
 - 기준: Owner 제공 공식 미션 원문(Notion 비공개 페이지, 2026-12-14 확인). 공식 플랫폼과의 직접 대조는 하지 않았다.
 - 이 문서는 **요약·대응표**다. 원문 전문은 복제하지 않으며, 출력 형식처럼 구현에 그대로 필요한 짧은 문자열만 인용한다.
 - 구분: **F** = 공식 필수 요구 · **C** = 공식 제약 · **B** = 공식 보너스(필수 아님) · **D** = 원문에 없는 세부 규칙에 대한 **구현자 설계 선택**(공식 요구 아님).
-- 테스트 ID는 [test-plan.md](test-plan.md)를 따른다. 상태는 모두 `미구현`(M0).
+- 테스트 ID는 [test-plan.md](test-plan.md)를 따른다. 구현 상태는 [§5 진행 상태](#5-진행-상태)에 기록한다.
 
 ## 1. 공식 필수 요구 (F)
 
@@ -15,11 +15,11 @@
 | F-02 | 메서드 `insert_front`, `insert_back`, `remove_front`, `remove_back`, `remove_node`, `move_to_front` | `dlinkedlist.DoublyLinkedList` (센티넬 head/tail) | T-DL-02~08 |
 | F-03 | 모든 삽입·삭제·이동 O(1) | 노드 참조로만 조작, 순회 없음 | T-DL-09 (구조 검사) |
 | F-04 | 해시맵 메서드 `put`, `get`, `remove`, `contains`, `keys`, `size` | `hashmap.HashMap` | T-HM-01~06 |
-| F-05 | 해시 함수 직접 설계 | FNV-1a 64-bit (UTF-8 바이트 단위) — `hash()` 미사용 | T-HM-07 |
+| F-05 | 해시 함수 직접 설계 | 기존 알고리즘 FNV-1a 64-bit를 채택해 **직접 구현** (UTF-8 바이트 단위). 내장 `hash()`로 대체하지 않음 | T-HM-07 |
 | F-06 | 충돌 해결은 체이닝 (권장: 이중 연결 리스트 재사용) | 버킷마다 `DoublyLinkedList` 재사용 | T-HM-08 |
 | F-07 | 로드 팩터 0.75 **초과** 시 버킷 2배 확장 | 삽입 후 `size / capacity > 0.75`이면 2배 + 재해싱 | T-HM-09~10 |
 | F-08 | 최소 힙 메서드 `push`, `pop`, `peek`, `size` | `minheap.MinHeap` | T-HP-01~04 |
-| F-09 | `_heapify_up`, `_heapify_down` 구현 | 배열(list) 기반 완전 이진 트리 | T-HP-05 |
+| F-09 | `_heapify_up`, `_heapify_down` 구현 | 고정 길이 `list`를 배열로 쓰는 완전 이진 트리, 논리 크기·용량 직접 관리 (D-18) | T-HP-05, T-HP-07~08 |
 | F-10 | `(expire_at, key)` 요소 처리 | 튜플 비교(시간 → 키) | T-HP-06 |
 
 ### 공통 규칙 · String 명령
@@ -97,20 +97,36 @@
 
 | ID | 쟁점 | 선택 | 이유 |
 | --- | --- | --- | --- |
-| D-01 | C-02의 허용 범위 해석 | `list`는 "고정 길이 배열"로만 사용 (버킷 배열, 힙 저장소, `keys()` 반환값). `dict`/`set` 리터럴·`collections`·이를 내부 사용하는 `shlex`·`functools.lru_cache`·`heapq`(원리 대체) 사용 안 함. 명령 분기는 `if/elif` | 원문의 "내장 컬렉션으로 해시맵/캐시 대체 금지" 취지. 언어 내부(`__dict__`, kwargs)는 대상 아님 |
+| D-01 | C-02의 허용 범위 해석 (M1.1 Owner 보완) | **핵심 자료구조**(해시맵·연결 리스트·힙)는 `[None] * n` 고정 길이 `list`만 배열로 쓰고 `append/extend/insert/sort` 등 내장 증감·정렬 기능을 쓰지 않는다. `dict`·`set`·`frozenset`·`collections`·`heapq`·`bisect`·`shlex`·`functools`·`hash()`·`sorted()`로 핵심 기능을 대체하지 않는다(핵심 3개 모듈은 `typing`만 import). **출력·파싱용 단순 시퀀스**(예: `keys()` 결과 배열, 향후 토큰 목록)는 핵심 기능이 아니므로 `list` 사용을 허용한다. 테스트 코드는 비교 도구로 `sorted`·`set`·`random` 등을 쓸 수 있다. 명령 분기는 `if/elif` | 원문의 "내장 컬렉션으로 해시맵/캐시 대체 금지" 취지. 언어 내부(`__dict__`, kwargs)는 대상 아님 |
 | D-02 | 해시 함수 | FNV-1a 64-bit, 키를 UTF-8 바이트로 인코딩 후 계산, `& (capacity-1)`로 인덱스 (capacity는 2의 거듭제곱, 초기 8) | 직접 설계·설명 가능, 한글 키도 바이트 단위로 균일 처리, Python `hash()`의 실행마다 바뀌는 salt 회피 |
 | D-03 | 로드 팩터 경계 | 삽입으로 크기가 늘어난 **직후** `size/capacity > 0.75`이면 확장. 정확히 0.75는 확장하지 않음 (8칸에 6개 유지, 7개째에 16칸) | 원문 "초과" 문구 그대로 |
 | D-04 | 만료 정리 시점 | ① 키 기반 명령은 해당 키를 먼저 검사(lazy) ② **모든 명령 실행 전** 힙 top부터 만료된 항목을 정리(active sweep) | DBSIZE/KEYS/INFO의 키 수·used_memory가 만료 키를 포함하지 않도록. 비용은 만료된 항목 수에 비례 |
 | D-05 | TTL 남은 초 반올림 | `floor(expire_at - now)`, 최소 0 | 원문 예시(`EXPIRE 3` 직후 `TTL` → 2)와 일치 |
 | D-06 | 오래된 힙 항목 | 힙은 `(expire_at, key)`만 저장. pop한 항목은 해시맵의 현재 엔트리 `expire_at`과 **같을 때만** 유효, 아니면 버림(lazy deletion). 재EXPIRE·SET 덮어쓰기·DEL·재삽입 모두 같은 규칙으로 처리 | 원문 허용 전략. 힙 임의 삭제(O(n)) 불필요 |
-| D-07 | OOM 거부된 덮어쓰기 | 기존 값·TTL·LRU 위치·used_memory 모두 보존 | 실패한 명령은 상태를 바꾸지 않는 원칙 |
-| D-08 | `evicted_keys` 대상 | LRU 제거만 계수. TTL 만료·DEL은 미포함 | 원문 "제거된 키"를 LRU 제거 문맥으로 해석. 실제 Redis도 만료는 `expired_keys`로 별도 집계 |
+| D-07 | OOM 거부된 덮어쓰기 (M1.1 Owner 보완) | **살아 있는** 기존 엔트리의 값·TTL·LRU 위치·used_memory를 모두 보존한다. 명령 실행 전 이미 만료된 엔트리를 정리하는 것(D-04)은 별개로, OOM 여부와 관계없이 수행된다 | 실패한 명령은 살아 있는 상태를 바꾸지 않는 원칙 |
+| D-08 | `evicted_keys` 대상 (M1.1 Owner 승인) | LRU 제거만 계수. TTL 만료·DEL은 미포함 | 원문 "제거된 키"를 LRU 제거 문맥으로 해석. 실제 Redis도 만료는 `expired_keys`로 별도 집계 |
 | D-09 | 값·키 파싱 | 공백 구분 토큰 + 큰따옴표 토큰(공백 포함 가능, `\"`·`\\` 이스케이프). 따옴표는 저장 값에 포함하지 않음. 닫히지 않은 따옴표 → `(error) ERR unbalanced quotes in request`. 빈 줄은 무출력 | 원문 예시 `SET user:1 "Alice"` → used_memory 계산이 따옴표 제외일 때만 예시(22)와 일치 |
 | D-10 | 명령명 표기 | 명령명은 대소문자 무시. unknown 에러는 입력 그대로, 인자 개수 에러는 대문자 명령명(`'GET'`) | 원문 에러 예시와 일치 |
-| D-11 | `CONFIG SET maxmemory`로 한도를 낮춘 경우 | **즉시 LRU 제거**하여 `used_memory ≤ maxmemory` 유지 (Owner 확인 필요 — 원문은 "SET 이후"만 규정) | 불변식을 항상 유지해 설명·테스트가 단순 |
+| D-11 | `CONFIG SET maxmemory`로 한도를 낮춘 경우 (M1.1 Owner 승인 · **공식 요구 아님**) | 필요한 경우 **즉시 LRU 제거**하여 `used_memory ≤ maxmemory` 유지. 원문은 "SET 이후" 제거만 규정하므로 이 규칙은 설계 선택이다 | 불변식을 항상 유지해 설명·테스트가 단순 |
 | D-12 | 음수 maxmemory, 범위 | 음수·비정수 → 정수 에러 | 원문 "0 이상의 정수" |
-| D-13 | EXISTS·EXPIRE·TTL의 LRU 갱신 | 갱신하지 않음 (SET·GET 성공만) | 원문이 SET/GET만 명시 |
+| D-13 | EXISTS·EXPIRE·TTL·실패한 GET의 LRU 갱신 | 갱신하지 않음 (SET·GET 성공만). 실패한 GET은 LRU 순서를 바꾸지 않지만, 대상이 만료된 엔트리면 삭제는 수행한다(F-11·F-16) | 원문이 SET/GET만 명시 |
 | D-14 | 지원 외 CONFIG 파라미터·하위 명령, INFO 다른 섹션 | `CONFIG SET <other>` → `(error) ERR unsupported CONFIG parameter '<p>'`; `INFO`(인자 없음)·`INFO memory` → 메모리 섹션; 그 외 섹션 → 빈 출력 | 범위 밖 기능을 명확히 거부 |
 | D-15 | 값 출력 | `"value"` 형태, 값 안의 `"`·`\`는 이스케이프해 표시 | 입력 규칙(D-09)과 대칭 |
 | D-16 | 시간 소스 | `Store(clock=time.monotonic)` 주입 | TTL 테스트를 sleep 없이 결정적으로 수행, 시스템 시계 변경 영향 제거 |
 | D-17 | 콘솔 인코딩 (Windows) | REPL 시작 시 stdin/stdout을 UTF-8로 재설정(`reconfigure`, 3.7+) — M1에서 실제 콘솔·파이프 입력 모두 확인 | 한글 키/값의 used_memory가 콘솔 코드페이지에 좌우되지 않도록 |
+| D-18 | 최소 힙 내부 저장소 (M1.1 Owner 보완) | `[None] * capacity` 고정 길이 배열 + `_size`(논리 크기) 직접 관리. 초기 용량 8, 가득 차면 2배 새 배열을 만들어 인덱스 복사. 축소 없음. pop 후 비운 칸은 `None`으로 되돌려 참조 해제 | 배열 확장 원리를 직접 다룸. 보너스 B-1의 **범용 동적 배열**(append/get/set/remove API)과는 별개이며 B-1을 구현한 것으로 보지 않는다 |
+| D-19 | 이중 연결 리스트 노드 소속 검사 | 분리된 노드·센티넬은 `ValueError`로 거부. **다른 리스트에 속한 노드는 검출하지 않는다** | 원문이 노드 필드를 `prev`·`next`·`data`로 정하므로 소속 필드를 추가하지 않음. Store가 Entry의 노드만 넘기도록 보장 |
+
+## 5. 진행 상태
+
+| 범위 | 상태 | 근거 |
+| --- | --- | --- |
+| F-01~F-03 이중 연결 리스트 | **PASS** | `mini_redis/dlinkedlist.py`, T-DL-01~09 |
+| F-04~F-07 체이닝 해시맵 | **PASS** | `mini_redis/hashmap.py`, T-HM-01~10 |
+| F-08~F-10 최소 힙 | **PASS** | `mini_redis/minheap.py`, T-HP-01~08 |
+| C-02~C-05 (자료구조 3종 범위) | **PASS** | T-CON-01, T-CON-03~05 |
+| C-01 Python 3.8 | **부분** — 3.8 문법 정적 검사 PASS, 3.8 실제 실행 **미검증** | T-CON-02 |
+| F-11~F-40 (Store·명령·메모리·TTL·CLI) | 미구현 | M1.2 이후 |
+| B-1~B-5 보너스 | 범위 밖 | Owner 별도 결정 |
+
+PASS = M1.1 커밋 기준 Python 3.14.6 단위 테스트 통과 + Lead 독립 검토. 실행 로그 요약은 [test-plan.md §6](test-plan.md#6-실행-결과).

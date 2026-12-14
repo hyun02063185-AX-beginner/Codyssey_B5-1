@@ -1,6 +1,6 @@
 # 구현 설계 — B5-1 Mini Redis (M0 설계안, 구현 전)
 
-> 상태: M0 설계 승인(417f06f) 후 **M1.1에서 §2 자료구조 3종 구현** (`feat/m1-core`). §3 이후(Store·CLI)는 설계 단계이며 미구현이다. 공식 요구(F/C)와 설계 선택(D)의 구분은 [requirements.md](requirements.md)를 따른다.
+> 상태: M0 설계 승인(417f06f) 후 **M1.1에서 §2 자료구조 3종 구현**, **M1.2에서 §3~§5 Store 구현** (`feat/m1-core`). 파서·명령·출력·CLI(§1의 parser/commands/resp/cli)는 M1.3 예정이며 미구현이다. 공식 요구(F/C)와 설계 선택(D)의 구분은 [requirements.md](requirements.md)를 따른다.
 
 ## 1. 모듈 구성 (Python 3.8, 표준 라이브러리만)
 
@@ -72,6 +72,21 @@ tests/
 - **Entry가 연결점**이다. 해시맵으로 키→Entry를 O(1)에 찾고, Entry가 가진 `lru_node`로 LRU 리스트 위치를 O(1)에 옮기거나 지운다. 이것이 "해시맵 + 이중 연결 리스트 = O(1) LRU"의 이유다(학습 목표 2).
 - 힙에서는 임의 항목을 지우지 않는다. 대신 Entry의 현재 `expire_at`이 **진실의 원천**이며, 힙 항목은 "이 시각에 이 키를 확인하라"는 알림이다(D-06).
 
+### Store 공개 API (M1.2, 도메인 값만 반환 — D-20)
+
+| 메서드 | 반환 | 대응 명령 |
+| --- | --- | --- |
+| `set(key, value)` | `None`, 단일 엔트리 초과 시 `OOMError` | SET |
+| `get(key)` | `str` 또는 `None` | GET |
+| `delete(key)` / `exists(key)` | `1` / `0` | DEL / EXISTS |
+| `dbsize()` / `keys()` | `int` / `list[str]`(순서 무관) | DBSIZE / KEYS |
+| `expire(key, seconds)` / `ttl(key)` | `1`·`0` / `-2`·`-1`·남은 초 | EXPIRE / TTL |
+| `set_maxmemory(n)` | `None`, 음수 `ValueError`, 비정수 `TypeError` | CONFIG SET maxmemory |
+| `info_memory()` | `MemoryInfo(used_memory, maxmemory, evicted_keys)` | INFO memory |
+
+- `Store(clock=time.monotonic, maxmemory=0)` — 시계 주입(D-16). 공개 메서드마다 **시계를 한 번만 읽고** 그 `now`를 내부 연산 전체에 쓴다(D-21).
+- 키·값은 `str`, `seconds`·`maxmemory`는 `int`만 받는다. 문자열 → 정수 파싱과 Redis 스타일 문자열은 M1.3 명령 계층의 책임이다.
+
 ### 불변식 (모든 명령 종료 시점)
 
 1. 해시맵의 키 집합 = LRU 리스트의 키 집합, `HashMap.size() == len(lru)`.
@@ -79,8 +94,10 @@ tests/
 3. `maxmemory > 0`이면 `used_memory ≤ maxmemory` (D-11 채택 시 CONFIG 이후에도 성립).
 4. `expire_at`이 있는 모든 Entry에 대해 힙에 `(entry.expire_at, key)` 항목이 적어도 하나 존재한다.
 5. 만료 시각이 지난 키는 어떤 명령의 결과에도 나타나지 않는다 (D-04).
+6. 삭제·만료·제거된 엔트리는 해시맵에서 조회되지 않고 LRU에도 남지 않는다 (`entry.lru_node = None`).
+7. stale 힙 항목은 살아 있는 데이터를 삭제하지 않는다 — `(t, k)`는 현재 Entry의 `expire_at == t`일 때만 유효.
 
-테스트는 각 시나리오 후 `Store._check_invariants()`(테스트 전용 검사)를 호출해 1~4를 확인한다.
+테스트는 각 시나리오 후 `Store._check_invariants()`(테스트 전용 전체 검사)를 호출해 1~5를 확인하고, 6·7은 DEL·재삽입·재EXPIRE·LRU 제거 시나리오로 확인한다. 정상 실행 경로는 이 검사를 호출하지 않는다 — 명령마다 전체를 순회하면 O(1) LRU의 의미가 사라진다.
 
 ### 내부 공통 연산
 
@@ -89,7 +106,7 @@ tests/
 | `_remove_entry(entry)` | 해시맵 제거 → `lru.remove_node(entry.lru_node)` → `used_memory -= nbytes`. 힙은 건드리지 않음(stale) | DEL, 만료, LRU 제거, EXPIRE ≤ 0 |
 | `_expire_if_needed(key)` | Entry가 있고 `expire_at ≤ now`면 `_remove_entry`. 제거 여부 반환 | 모든 키 기반 명령 첫 단계 |
 | `_purge_expired()` | `while heap.peek() and peek.expire_at ≤ now: pop` → 현재 Entry의 `expire_at`과 같으면 제거, 다르면 버림 | 모든 명령 실행 전 (D-04) |
-| `_evict_until_fit()` | `while maxmemory > 0 and used_memory > maxmemory:` LRU back 키를 `_remove_entry`, `evicted_keys += 1` | SET 성공 후, CONFIG SET 후(D-11) |
+| `_evict_until_fit()` | `while maxmemory > 0 and used_memory > maxmemory:` LRU back 키를 `_remove_entry`, `evicted_keys += 1` | SET 성공 후, CONFIG SET 후(D-11) — 둘 다 **만료 정리 뒤**에 실행하므로 이미 만료된 키는 `evicted_keys`에 계수되지 않는다(D-22) |
 
 ## 4. 명령별 흐름
 
@@ -130,7 +147,7 @@ tests/
 | 삭제 후 같은 키 재삽입 | 새 Entry의 `expire_at = None` → 이전 힙 항목은 pop 시 불일치로 버려져 새 키를 지우지 않음 | D-06 |
 | 같은 시각으로 재EXPIRE | 같은 `(t, k)` 항목이 중복될 수 있음 → 첫 항목이 키를 제거하면 둘째는 키 없음으로 버림 | D-06 |
 | 만료 데이터 정리 | `_remove_entry`가 해시맵·LRU·used_memory를 함께 정리. `evicted_keys`는 증가하지 않음 | F-18, D-08 |
-| 힙 비대화 | stale 항목이 누적될 수 있음. M1 선택 과제: `heap.size() > 2 × TTL 보유 키 수`이면 유효 항목만으로 재구성 | 성능 보완 (선택) |
+| 힙 비대화 | stale 항목이 누적될 수 있다(재EXPIRE, TTL 키의 덮어쓰기·DEL·LRU 제거). 해당 시각이 지나 pop될 때 버려지므로 **정확성 문제는 없고** 메모리·pop 비용만 늘어난다. M1.2에서는 압축하지 않는다(D-23). 후보: `heap.size() > 2 × TTL 보유 키 수`이면 유효 항목만으로 재구성 | 한계 기록 · 백로그 |
 | 잘못된 명령 | 첫 토큰이 미지원 → unknown command | F-35 |
 | 인자 개수 | 명령별 고정 개수 표(`SET 3, GET 2, ... DBSIZE 1, KEYS 1`) 불일치 → wrong number | F-36 |
 | CONFIG 형식 | `CONFIG SET maxmemory n` 외 형식: 인자 부족 → wrong number(`'CONFIG'`), 다른 파라미터 → D-14 | D-14 |

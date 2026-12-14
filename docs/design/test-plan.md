@@ -1,4 +1,4 @@
-# 테스트 계획 — B5-1 Mini Redis (M1.1: 자료구조 3종 실행 완료)
+# 테스트 계획 — B5-1 Mini Redis (M1.2: 자료구조 + Store 실행 완료)
 
 - 러너: `python -m unittest discover -s tests -v` (표준 라이브러리, 외부 설치 없음)
 - 시간: `Store(clock=FakeClock())` 주입으로 TTL을 sleep 없이 검증 (D-16). 실제 시간 경과 확인은 수동 실측 1회로 evidence에 기록.
@@ -30,6 +30,8 @@
 | T-HP-08 | 시드 고정 무작위 push/pop 반복 후 매 단계 힙 조건(`items[parent] ≤ items[child]`)과 `_size` 이후 칸 `None` 확인 | F-09, D-18 |
 
 ## 2. Store · 명령 테스트
+
+> M1.2는 이 표를 **Store 도메인 값**(`None`/`str`/`int`/`list`/`MemoryInfo`/`OOMError`)으로 검증했다. 표의 출력 문자열(`OK`, `(nil)`, `"value"`, `1. "k"`, `(empty array)`, OOM 에러 문자열) 확인은 M1.3 T-CLI·T-E2E에서 한다. T-TTL-14(문자열 정수 파싱)는 M1.3, Store 수준 `TypeError`만 M1.2에서 확인.
 
 | 테스트 | 내용 | 요구 |
 | --- | --- | --- |
@@ -123,3 +125,13 @@
 - 검사기 신뢰도 확인(Lead, 임시 사본): `dict()` 삽입, `import heapq`, `list.append` 사용, `move_to_front` 안 순회, 확장 조건 `>=` — 5개 변형 모두 해당 테스트가 **실패로 검출**
 - **미실시:** §2 Store·명령(T-ST, T-MEM, T-LRU, T-TTL), §3 파서·에러·CLI(T-PAR, T-ERR, T-CLI, T-E2E) — 구현 범위 밖. §5 수동 실측 M-01~M-04 미실시
 - **미검증:** Python 3.8 인터프리터 실행 (T-CON-02는 3.8 문법 파싱·주석 검사만 수행)
+
+### M1.2 (2026-12-14, `feat/m1-core`)
+
+- 명령: `python -m unittest discover -s tests -v` · Python **3.14.6** · Windows 11
+- 결과: **87 tests, 87 passed, 0 failed** = M1.1 기준 39 + 신규 48 (`test_store_string` 11, `test_memory_lru` 18, `test_ttl` 19). Codex 1회, Lead 독립 1회 — 같은 결과
+- 대상: T-ST-01~09, T-MEM-01~07, T-LRU-01~09, T-TTL-01~13 (도메인 수준) → **PASS**. 추가 복합: 원문 예시(user:1 제거·22바이트·evicted 1), 한글·이모지 바이트, TTL 키 덮어쓰기, TTL 키의 LRU 제거 후 재삽입, 만료 정리 후 한도 판정(만료는 evicted 미계수), 연쇄 제거, OOM 후 정합성, 공개 호출당 시계 1회
+- TTL 테스트는 `tests/fakeclock.py`로 시간을 진행하며 `sleep`을 쓰지 않는다. 시나리오마다 `Store._check_invariants()` 호출
+- 변형 검출(Lead, 임시 사본): 덮어쓰기 TTL 유지 · stale 힙이 살아 있는 키 삭제 · CONFIG에서 정리 전 제거 · OOM `>=` · 제거 시 used_memory 미갱신 · GET 성공 MRU 미이동 · 만료를 eviction으로 계수 · TTL ceil — **8종 모두 실패로 검출**
+- 참고(증거 아님): Codex가 5,000회 무작위 연산을 참조 모델과 비교했다고 보고했으나 저장소에 테스트로 남지 않아 근거로 계수하지 않음 → 백로그
+- **미실시:** §3 파서·에러·CLI(T-PAR, T-ERR, T-CLI, T-E2E), T-TTL-14 파싱 부분, §5 수동 실측. **미검증:** Python 3.8 실행

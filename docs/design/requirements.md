@@ -116,17 +116,42 @@
 | D-17 | 콘솔 인코딩 (Windows) | REPL 시작 시 stdin/stdout을 UTF-8로 재설정(`reconfigure`, 3.7+) — M1에서 실제 콘솔·파이프 입력 모두 확인 | 한글 키/값의 used_memory가 콘솔 코드페이지에 좌우되지 않도록 |
 | D-18 | 최소 힙 내부 저장소 (M1.1 Owner 보완) | `[None] * capacity` 고정 길이 배열 + `_size`(논리 크기) 직접 관리. 초기 용량 8, 가득 차면 2배 새 배열을 만들어 인덱스 복사. 축소 없음. pop 후 비운 칸은 `None`으로 되돌려 참조 해제 | 배열 확장 원리를 직접 다룸. 보너스 B-1의 **범용 동적 배열**(append/get/set/remove API)과는 별개이며 B-1을 구현한 것으로 보지 않는다 |
 | D-19 | 이중 연결 리스트 노드 소속 검사 | 분리된 노드·센티넬은 `ValueError`로 거부. **다른 리스트에 속한 노드는 검출하지 않는다** | 원문이 노드 필드를 `prev`·`next`·`data`로 정하므로 소속 필드를 추가하지 않음. Store가 Entry의 노드만 넘기도록 보장 |
+| D-20 | Store 반환 형식 (M1.2) | Store는 도메인 값(`str`/`None`/`int`/`list`/`MemoryInfo`)과 도메인 예외(`OOMError`, `ValueError`, `TypeError`)만 돌려준다. `OK`·`(nil)`·`(integer) N`·`(error) ...` 문자열은 M1.3 명령 계층이 만든다 | 자료구조 로직과 출력 형식을 분리해 각각 독립 테스트 |
+| D-21 | 명령 하나의 시간 기준 (M1.2) | 공개 메서드마다 시계를 한 번만 읽고 만료 정리·판정·TTL 계산에 같은 `now`를 쓴다 | 한 명령 안에서 "정리 시점엔 살아 있고 판정 시점엔 만료" 같은 불일치 제거 |
+| D-22 | 만료 정리와 LRU 제거 순서 (M1.2) | 만료 정리를 먼저 하고 그 다음 한도 초과 여부를 판단한다 (SET, CONFIG SET 모두) | 이미 만료된 키가 LRU 제거로 계수되어 `evicted_keys`가 부풀지 않도록 (D-08과 정합) |
+| D-23 | stale 힙 항목 누적 (M1.2) | 압축하지 않는다. 한계로 기록하고 백로그로 둔다 | 정확성은 D-06 규칙으로 보장. 과도한 최적화 지양 (Owner 지시) |
 
 ## 5. 진행 상태
 
+판정: **PASS** = 해당 요구 전체가 구현·자동 테스트로 확인됨 · **PARTIAL** = Store 도메인 동작은 PASS, Redis 스타일 출력·문자열 파싱·CLI 부분이 M1.3 대상 · **미구현** · **미검증** = 실행 근거 없음. 기준: `feat/m1-core` M1.2 커밋, Python 3.14.6, 87 tests PASS.
+
 | 범위 | 상태 | 근거 |
 | --- | --- | --- |
-| F-01~F-03 이중 연결 리스트 | **PASS** | `mini_redis/dlinkedlist.py`, T-DL-01~09 |
-| F-04~F-07 체이닝 해시맵 | **PASS** | `mini_redis/hashmap.py`, T-HM-01~10 |
-| F-08~F-10 최소 힙 | **PASS** | `mini_redis/minheap.py`, T-HP-01~08 |
-| C-02~C-05 (자료구조 3종 범위) | **PASS** | T-CON-01, T-CON-03~05 |
-| C-01 Python 3.8 | **부분** — 3.8 문법 정적 검사 PASS, 3.8 실제 실행 **미검증** | T-CON-02 |
-| F-11~F-40 (Store·명령·메모리·TTL·CLI) | 미구현 | M1.2 이후 |
+| F-01~F-03 이중 연결 리스트 | **PASS** | `dlinkedlist.py`, T-DL-01~09 |
+| F-04~F-07 체이닝 해시맵 | **PASS** | `hashmap.py`, T-HM-01~10 |
+| F-08~F-10 최소 힙 | **PASS** | `minheap.py`, T-HP-01~08 |
+| F-11 명령 전 만료 확인 | **PASS** | `store.py` `_purge_expired`·`_expire_if_needed`, T-TTL-05~08 |
+| F-12 Redis 스타일 출력 | 미구현 | M1.3 |
+| F-13 SET (`OK`·LRU 갱신) | PARTIAL — 저장·LRU PASS, `OK` 출력 M1.3 | T-ST-01, T-LRU-01~02 |
+| F-14 SET 덮어쓰기 TTL 삭제 | **PASS** | T-TTL-09 |
+| F-15 GET (`(nil)`/`"value"`) | PARTIAL — `None`/값 반환 PASS, 출력 M1.3 | T-ST-01~03 |
+| F-16 GET 성공 시만 LRU 갱신 | **PASS** | T-LRU-03~04 |
+| F-17 DEL (`1`/`0`) | PARTIAL — 반환 PASS, 출력 M1.3 | T-ST-04 |
+| F-18 DEL 시 데이터·LRU·TTL 정리 | **PASS** | T-ST-05, T-TTL-10 |
+| F-19 EXISTS / F-20 DBSIZE / F-21 KEYS | PARTIAL — 반환 PASS, 출력(배열·`(empty array)` 포함) M1.3 | T-ST-06~09 |
+| F-22 CONFIG SET maxmemory | PARTIAL — 0=무제한·설정·음수 거부 PASS, 문자열 정수 파싱·`OK` M1.3 | T-MEM-01~03 |
+| F-23 정수 파싱 실패 에러 | 미구현 | M1.3 |
+| F-24 INFO memory 3항목 | PARTIAL — `MemoryInfo` 3항목 PASS, `key:value` 출력 M1.3 | T-MEM-04 |
+| F-25 used_memory 공식 | **PASS** | T-MEM-05~07 (한글·이모지 포함) |
+| F-26 초과 시 LRU부터 반복 제거 | **PASS** | T-LRU-05~06, T-LRU-09 |
+| F-27 evicted_keys 누적 | **PASS** | T-LRU-07 (DEL·만료 미계수, D-08·D-22) |
+| F-28 단일 엔트리 OOM 거부 | PARTIAL — 거부·상태 보존 PASS, 에러 문자열 M1.3 | T-LRU-08 |
+| F-29~F-31 EXPIRE·TTL | PARTIAL — 반환값·즉시 만료·floor PASS, 출력·`seconds` 파싱 M1.3 | T-TTL-01~04 |
+| F-32 힙 기반 만료 탐색 | **PASS** | lazy deletion, T-TTL-10~13 |
+| F-33~F-40 CLI·에러·파싱·E2E | 미구현 | M1.3 |
+| C-02~C-05 | **PASS** | T-CON-01, T-CON-03~05 (store.py 포함) |
+| C-01 Python 3.8 | PARTIAL — 3.8 문법 정적 검사 PASS, **3.8 실행 미검증** | T-CON-02 |
+| D-11 CONFIG 한도 축소 즉시 제거 (설계 선택) | 구현·테스트 PASS — 공식 요구 아님 | T-MEM-03 |
 | B-1~B-5 보너스 | 범위 밖 | Owner 별도 결정 |
 
-PASS = M1.1 커밋 기준 Python 3.14.6 단위 테스트 통과 + Lead 독립 검토. 실행 로그 요약은 [test-plan.md §6](test-plan.md#6-실행-결과).
+실행 로그 요약은 [test-plan.md §6](test-plan.md#6-실행-결과).

@@ -43,6 +43,12 @@ class ConstraintTests(unittest.TestCase):
                             # The required bucket chains reuse the sibling list module.
                             allowed.add(("dlinkedlist", 1))
                         self.assertIn((module, level), allowed)
+                    elif path.stem == "store":
+                        allowed = {
+                            ("typing", 0), ("time", 0), ("math", 0),
+                            ("hashmap", 1), ("dlinkedlist", 1), ("minheap", 1),
+                        }
+                        self.assertIn((module, level), allowed)
 
             for node in ast.walk(tree):
                 with self.subTest(file=path.name, line=getattr(node, "lineno", None)):
@@ -117,8 +123,8 @@ class ConstraintTests(unittest.TestCase):
     def test_imports_use_only_stdlib_and_local_packages(self):
         """T-CON-05: Check an explicit import allowlist compatible with Python 3.8."""
         allowed_stdlib = {
-            "__future__", "ast", "os", "pathlib", "random", "subprocess", "sys",
-            "typing", "unittest",
+            "__future__", "ast", "math", "os", "pathlib", "random", "subprocess", "sys",
+            "time", "typing", "unittest",
         }
         local_packages = {"mini_redis", "tests"}
         for package in sorted(local_packages):

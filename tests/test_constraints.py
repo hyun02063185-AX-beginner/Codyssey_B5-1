@@ -10,6 +10,14 @@ CORE_CLASSES = {
     "hashmap": ("HashMap",),
     "minheap": ("MinHeap",),
 }
+CLI_IMPORTS = {
+    "parser": {("typing", 0)},
+    "resp": {("typing", 0), ("store", 1)},
+    "commands": {("typing", 0), ("resp", 1), ("store", 1)},
+    "cli": {("sys", 0), ("typing", 0), ("resp", 1), ("commands", 1), ("parser", 1),
+            ("store", 1)},
+    "__main__": {("cli", 1)},
+}
 
 
 def import_modules(tree):
@@ -19,7 +27,11 @@ def import_modules(tree):
             for alias in node.names:
                 yield alias.name, 0
         elif isinstance(node, ast.ImportFrom):
-            yield node.module or "", node.level
+            if node.module is None:
+                for alias in node.names:
+                    yield alias.name, node.level
+            else:
+                yield node.module, node.level
 
 
 class ConstraintTests(unittest.TestCase):
@@ -49,6 +61,8 @@ class ConstraintTests(unittest.TestCase):
                             ("hashmap", 1), ("dlinkedlist", 1), ("minheap", 1),
                         }
                         self.assertIn((module, level), allowed)
+                    elif path.stem in CLI_IMPORTS:
+                        self.assertIn((module, level), CLI_IMPORTS[path.stem])
 
             for node in ast.walk(tree):
                 with self.subTest(file=path.name, line=getattr(node, "lineno", None)):
@@ -123,8 +137,8 @@ class ConstraintTests(unittest.TestCase):
     def test_imports_use_only_stdlib_and_local_packages(self):
         """T-CON-05: Check an explicit import allowlist compatible with Python 3.8."""
         allowed_stdlib = {
-            "__future__", "ast", "math", "os", "pathlib", "random", "subprocess", "sys",
-            "time", "typing", "unittest",
+            "__future__", "ast", "io", "math", "os", "pathlib", "random",
+            "subprocess", "sys", "time", "typing", "unittest",
         }
         local_packages = {"mini_redis", "tests"}
         for package in sorted(local_packages):

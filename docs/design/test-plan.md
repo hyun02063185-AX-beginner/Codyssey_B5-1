@@ -1,4 +1,4 @@
-# 테스트 계획 — B5-1 Mini Redis (M1.2: 자료구조 + Store 실행 완료)
+# 테스트 계획 — B5-1 Mini Redis (M1.3: 전체 필수 범위 실행 완료)
 
 - 러너: `python -m unittest discover -s tests -v` (표준 라이브러리, 외부 설치 없음)
 - 시간: `Store(clock=FakeClock())` 주입으로 TTL을 sleep 없이 검증 (D-16). 실제 시간 경과 확인은 수동 실측 1회로 evidence에 기록.
@@ -46,7 +46,7 @@
 | T-ST-09 | 빈 DB KEYS → `(empty array)` | F-21 |
 | T-MEM-01 | `CONFIG SET maxmemory 30` → OK, INFO에 반영 | F-22 |
 | T-MEM-02 | `maxmemory 0` → 무제한 (큰 값 SET 허용, 제거 없음) | F-22 |
-| T-MEM-03 | 한도 낮춤 → 즉시 제거·불변식 3 | D-11 (Owner 확인 대기) |
+| T-MEM-03 | 한도 낮춤 → 즉시 제거·불변식 3 | D-11 (**Owner 승인 설계 선택**, 공식 요구 아님) |
 | T-MEM-04 | INFO 출력에 3개 항목 | F-24 |
 | T-MEM-05 | ASCII used_memory 계산 | F-25 |
 | T-MEM-06 | 한글 키/값: `SET 이름 "김철수"` → 15, 이모지 4바이트 | F-25 |
@@ -54,7 +54,7 @@
 | T-LRU-01 | 삽입 순서대로 LRU 리스트 구성 | F-26 |
 | T-LRU-02 | SET 덮어쓰기 → MRU 이동 | F-13 |
 | T-LRU-03 | GET 성공 → MRU 이동, 이후 제거 대상이 바뀜 | F-16 |
-| T-LRU-04 | GET 실패·만료 GET → LRU 불변 | F-16 |
+| T-LRU-04 | 실패한 GET(없는 키)은 LRU를 바꾸지 않는다. 만료된 키의 GET은 그 엔트리를 **삭제**하지만(F-11) 살아 있는 다른 키들의 순서는 바꾸지 않는다 | F-16, D-13 |
 | T-LRU-05 | 원문 예시 maxmemory 30 시나리오 → user:1 제거, used 22 | F-26 |
 | T-LRU-06 | 한 번의 SET으로 여러 키 제거 (이하가 될 때까지 반복) | F-26 |
 | T-LRU-07 | evicted_keys 누적; 만료·DEL은 미증가 | F-27, D-08 |
@@ -93,7 +93,7 @@
 | T-CLI-01 | 반환 종류별 포맷: OK / (nil) / (integer) N / (error) … / 배열 / INFO | F-12 |
 | T-CLI-02 | `repl(StringIO 입력, StringIO 출력)`: 각 입력 전 `mini-redis> ` 출력 | F-33 |
 | T-CLI-03 | `exit`, `quit`, `QUIT`, EOF로 종료 | F-34 |
-| T-E2E-01 | 원문 §8 실행 예시 전체를 FakeClock으로 재현(3초 경과 포함), 출력 비교 | F-40 |
+| T-E2E-01 | 원문 §8 **참고** 실행 예시(공식 필수 요구 아님) 전체를 FakeClock으로 재현(3초 경과 포함), 출력 비교 + 원문 에러 예시 3종 | F-40 |
 | T-E2E-02 | `python -m mini_redis`를 subprocess로 실행해 파이프 입력(UTF-8 한글 포함) 처리 | F-33, D-17 |
 
 ## 4. 제약 정적 검사
@@ -135,3 +135,12 @@
 - 변형 검출(Lead, 임시 사본): 덮어쓰기 TTL 유지 · stale 힙이 살아 있는 키 삭제 · CONFIG에서 정리 전 제거 · OOM `>=` · 제거 시 used_memory 미갱신 · GET 성공 MRU 미이동 · 만료를 eviction으로 계수 · TTL ceil — **8종 모두 실패로 검출**
 - 참고(증거 아님): Codex가 5,000회 무작위 연산을 참조 모델과 비교했다고 보고했으나 저장소에 테스트로 남지 않아 근거로 계수하지 않음 → 백로그
 - **미실시:** §3 파서·에러·CLI(T-PAR, T-ERR, T-CLI, T-E2E), T-TTL-14 파싱 부분, §5 수동 실측. **미검증:** Python 3.8 실행
+
+### M1.3 (2026-12-14, `feat/m1-core`)
+
+- 명령: `python -m unittest discover -s tests -v` · Python **3.14.6** · Windows 11
+- 결과: **121 tests, 121 passed, 0 failed** = 기준 87 + 신규 34 (`test_parser` 8, `test_resp` 4, `test_commands_errors` 11, `test_cli` 11). Codex 1회, Lead 독립 1회 — 같은 결과
+- 대상: T-PAR-01~06, T-ERR-01~05, T-CLI-01~03, T-E2E-01~02, T-TTL-14 → **PASS**. 추가: 모든 명령의 인자 부족·초과, 정수 경계(2^63−1 / 2^63, ±2^31 경계, 1만 자리 숫자, 전각 숫자, `1e3`, `+5`, `007`, `-0`), 실패 명령 뒤 상태·LRU·TTL·카운터 보존과 정상 명령 계속, 한글·이모지 바이트, subprocess UTF-8 파이프(`PYTHONIOENCODING` 제거, `PYTHONUTF8=0`)
+- 변형 검출(Lead, 임시 사본) 10종 모두 실패로 검출: 비ASCII 숫자 허용 · EXPIRE 상한 제거 · 음수 maxmemory 허용 · 자릿수 가드 제거 · 파싱 에러 후 REPL 종료 · 따옴표 이스케이프 누락 · `"a"b` 허용 · stdin UTF-8 재설정 제거 · OOM 문자열 변경 · `KEYS *` 허용
+- **수동 실측 M-01·M-02 PASS** (Lead, Windows 대화형 콘솔): Herdr pane 안 PowerShell에서 `python -m mini_redis` 실행, 원문 예시 전체를 실제 3.5초 대기와 함께 재현 — `used_memory:22`·`evicted_keys:1`·만료 후 `(nil)`·`(integer) -2`·원문 에러 3종 일치, 한글·이모지 SET/GET과 `used_memory:41`(13 + 15 + 13) 확인. 기록: [m1.3-windows-console.txt](../evidence/m1.3-windows-console.txt). 입력은 사람이 아닌 `herdr pane run`으로 전달 → Owner 직접 타이핑 실습은 별도
+- **미실시:** M-03 Python 3.8 실행(인터프리터 없음, 설치 금지), M-04 교육장 Mac 재개

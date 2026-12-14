@@ -1,6 +1,6 @@
 # 구현 설계 — B5-1 Mini Redis (M0 설계안, 구현 전)
 
-> 상태: M0 설계 승인(417f06f) 후 **M1.1에서 §2 자료구조 3종 구현**, **M1.2에서 §3~§5 Store 구현** (`feat/m1-core`). 파서·명령·출력·CLI(§1의 parser/commands/resp/cli)는 M1.3 예정이며 미구현이다. 공식 요구(F/C)와 설계 선택(D)의 구분은 [requirements.md](requirements.md)를 따른다.
+> 상태: M0 설계 승인(417f06f) 후 **M1.1에서 §2 자료구조 3종 구현**, **M1.2에서 §3~§5 Store 구현**, **M1.3에서 parser·resp·commands·cli·`__main__` 구현** (`feat/m1-core`). §1 모듈 구성 전체가 구현되었다. 공식 요구(F/C)와 설계 선택(D)의 구분은 [requirements.md](requirements.md)를 따른다.
 
 ## 1. 모듈 구성 (Python 3.8, 표준 라이브러리만)
 
@@ -153,6 +153,18 @@ tests/
 | CONFIG 형식 | `CONFIG SET maxmemory n` 외 형식: 인자 부족 → wrong number(`'CONFIG'`), 다른 파라미터 → D-14 | D-14 |
 | 따옴표 오류 | 닫히지 않은 따옴표 → 파싱 에러, 명령 실행 안 함 | D-09 |
 | 빈 입력·EOF | 빈 줄은 재프롬프트, EOF(Ctrl+Z/Ctrl+D)는 정상 종료 | F-33 |
+
+## 5-A. CLI 계층 (M1.3)
+
+| 모듈 | 책임 | 공개 함수 |
+| --- | --- | --- |
+| `parser.py` | 한 줄 → 토큰 (D-09). 토큰 배열은 `[None] * len(line)` + 개수 + 슬라이스, `append` 없음 | `tokenize(line)`, `ParseError` |
+| `commands.py` | 명령명(ASCII 대소문자 무시)·인자 개수(D-25)·정수(D-24) 검증 → Store 호출 → `resp` 형식. 검증 실패는 Store를 호출하지 않음 | `execute(store, tokens) -> str`, `parse_int` |
+| `resp.py` | Redis 스타일 문자열만 생성 (D-26) | `ok`, `nil`, `integer`, `bulk`, `array`, `error`, `info_memory`, `empty` |
+| `cli.py` | 프롬프트·읽기·출력 반복, exit/quit/EOF/Ctrl+C, UTF-8 재설정 | `repl(store, stdin, stdout)`, `main()` |
+| `__main__.py` | `python -m mini_redis` 진입 | — |
+
+제약 검사는 모듈마다 import 허용 목록을 따로 둔다(T-CON-01). `dict`·`set`·`collections`·`append` 등 금지 규칙은 제품 전체에 그대로 적용되며 예외가 없다.
 
 ## 6. Python 3.8 호환 규칙
 

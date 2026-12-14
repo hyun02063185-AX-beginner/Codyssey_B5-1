@@ -9,17 +9,28 @@ LRU 제거·TTL 만료·메모리 제한을 갖춘 **CLI 기반 Mini Redis**를 
 
 | 항목 | 상태 |
 | --- | --- |
-| 단계 | **M1.2 Store 구현 완료** (자료구조 3종 + LRU·TTL·메모리 관리) — 명령 파싱·출력·CLI 미구현 |
+| 단계 | **M1.3 CLI 통합 완료** — 필수 명령 10개·REPL 동작, Owner 검토 대기 |
 | START_GATE | PASS (근거·미확인 사항은 [START](docs/mission/START.md)) |
-| FEATURE_GATE | PARTIAL — 자료구조·Store 도메인 동작 PASS, 출력·파싱·CLI(M1.3) 남음 ([상태표](docs/design/requirements.md#5-진행-상태)) |
-| 다음 단계 | Owner 검토 → M1.3 파서·Redis 스타일 출력·REPL |
+| FEATURE_GATE | PARTIAL — 필수 기능 F-01~F-40 PASS, Python 3.8 실제 실행만 미검증 ([상태표](docs/design/requirements.md#5-진행-상태)) |
+| 다음 단계 | Owner 검토·실습 → Python 3.8 확인 → FEATURE_GATE 판정 |
 
 ## 실행 환경
 
 - Python **3.8 이상** (표준 라이브러리만 사용, 외부 패키지 없음)
 - Redis 서버·WSL·Docker 불필요
-- 테스트: `python -m unittest discover -s tests -v` (Python 3.14.6에서 87 PASS, 3.8 실행은 미검증)
-- CLI 실행(`python -m mini_redis`)은 M1.3 이후
+- 실행: `python -m mini_redis` → `mini-redis>` 프롬프트, `exit`/`quit`/EOF로 종료
+- 테스트: `python -m unittest discover -s tests -v` (Python 3.14.6에서 121 PASS, 3.8 실행은 미검증)
+
+```text
+mini-redis> CONFIG SET maxmemory 30
+OK
+mini-redis> SET user:1 "Alice"
+OK
+mini-redis> INFO memory
+used_memory:11
+maxmemory:30
+evicted_keys:0
+```
 
 ## 문서
 

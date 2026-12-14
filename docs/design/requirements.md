@@ -70,7 +70,7 @@
 | F-37 | 정수 파싱 실패: `(error) ERR value is not an integer or out of range` | 공통 | T-ERR-03 |
 | F-38 | OOM: `(error) OOM command not allowed when used_memory > 'maxmemory'` | 공통 | T-LRU-08 |
 | F-39 | 값 파싱: 공백 없는 값 / 큰따옴표 값 중 최소 하나 지원 | **둘 다 지원** (D-09) | T-PAR-01~06 |
-| F-40 | 실행 예시(원문 §8)와 같은 흐름 재현 (참고 예시, 정답 아님) | 시나리오 테스트 | T-E2E-01 |
+| F-40 | 원문 §8 실행 예시 재현 — **참고 예시이며 별도 공식 요구가 아니다**(원문: 정답 아님). 필수 명령 F-13~F-38을 한 흐름으로 확인하는 검증 시나리오로 쓴다 | 시나리오 테스트 | T-E2E-01 |
 
 ## 2. 공식 제약 (C)
 
@@ -105,12 +105,12 @@
 | D-06 | 오래된 힙 항목 | 힙은 `(expire_at, key)`만 저장. pop한 항목은 해시맵의 현재 엔트리 `expire_at`과 **같을 때만** 유효, 아니면 버림(lazy deletion). 재EXPIRE·SET 덮어쓰기·DEL·재삽입 모두 같은 규칙으로 처리 | 원문 허용 전략. 힙 임의 삭제(O(n)) 불필요 |
 | D-07 | OOM 거부된 덮어쓰기 (M1.1 Owner 보완) | **살아 있는** 기존 엔트리의 값·TTL·LRU 위치·used_memory를 모두 보존한다. 명령 실행 전 이미 만료된 엔트리를 정리하는 것(D-04)은 별개로, OOM 여부와 관계없이 수행된다 | 실패한 명령은 살아 있는 상태를 바꾸지 않는 원칙 |
 | D-08 | `evicted_keys` 대상 (M1.1 Owner 승인) | LRU 제거만 계수. TTL 만료·DEL은 미포함 | 원문 "제거된 키"를 LRU 제거 문맥으로 해석. 실제 Redis도 만료는 `expired_keys`로 별도 집계 |
-| D-09 | 값·키 파싱 | 공백 구분 토큰 + 큰따옴표 토큰(공백 포함 가능, `\"`·`\\` 이스케이프). 따옴표는 저장 값에 포함하지 않음. 닫히지 않은 따옴표 → `(error) ERR unbalanced quotes in request`. 빈 줄은 무출력 | 원문 예시 `SET user:1 "Alice"` → used_memory 계산이 따옴표 제외일 때만 예시(22)와 일치 |
+| D-09 | 값·키 파싱 (M1.3 확정) | 공백·탭 구분 토큰 + 큰따옴표 토큰(공백 포함 가능). 따옴표 안의 이스케이프는 `\"`·`\\` 두 가지뿐이고 다른 역슬래시는 그대로 둔다. 따옴표는 저장 값에 포함하지 않으며 `""`는 빈 문자열. **혼합 규칙:** 큰따옴표는 토큰 시작에서만 열 수 있고, 닫는 따옴표 뒤에는 공백이나 줄 끝이 와야 한다 — `ab"c`, `"a"b` → `(error) ERR invalid quoted argument`. 닫히지 않은 따옴표 → `(error) ERR unbalanced quotes in request`. 작은따옴표는 일반 문자. 빈 줄은 무출력 | 원문 예시 `SET user:1 "Alice"` → used_memory 계산이 따옴표 제외일 때만 예시(22)와 일치. 규칙이 하나뿐이도록 혼합 형태를 거부 |
 | D-10 | 명령명 표기 | 명령명은 대소문자 무시. unknown 에러는 입력 그대로, 인자 개수 에러는 대문자 명령명(`'GET'`) | 원문 에러 예시와 일치 |
 | D-11 | `CONFIG SET maxmemory`로 한도를 낮춘 경우 (M1.1 Owner 승인 · **공식 요구 아님**) | 필요한 경우 **즉시 LRU 제거**하여 `used_memory ≤ maxmemory` 유지. 원문은 "SET 이후" 제거만 규정하므로 이 규칙은 설계 선택이다 | 불변식을 항상 유지해 설명·테스트가 단순 |
 | D-12 | 음수 maxmemory, 범위 | 음수·비정수 → 정수 에러 | 원문 "0 이상의 정수" |
 | D-13 | EXISTS·EXPIRE·TTL·실패한 GET의 LRU 갱신 | 갱신하지 않음 (SET·GET 성공만). 실패한 GET은 LRU 순서를 바꾸지 않지만, 대상이 만료된 엔트리면 삭제는 수행한다(F-11·F-16) | 원문이 SET/GET만 명시 |
-| D-14 | 지원 외 CONFIG 파라미터·하위 명령, INFO 다른 섹션 | `CONFIG SET <other>` → `(error) ERR unsupported CONFIG parameter '<p>'`; `INFO`(인자 없음)·`INFO memory` → 메모리 섹션; 그 외 섹션 → 빈 출력 | 범위 밖 기능을 명확히 거부 |
+| D-14 | 지원 외 CONFIG 파라미터·하위 명령, INFO 다른 섹션 (M1.3 보완) | `CONFIG SET <other>` → `(error) ERR unsupported CONFIG parameter '<p>'`; `CONFIG GET` 등 SET 외 하위 명령 → `(error) ERR unknown subcommand '<sub>'`; `CONFIG`·`CONFIG SET` 인자 개수 오류 → `'CONFIG'` 인자 개수 에러; `INFO`(인자 없음)·`INFO memory` → 메모리 섹션; 그 외 섹션 → 빈 출력 | 범위 밖 기능을 명확히 거부 |
 | D-15 | 값 출력 | `"value"` 형태, 값 안의 `"`·`\`는 이스케이프해 표시 | 입력 규칙(D-09)과 대칭 |
 | D-16 | 시간 소스 | `Store(clock=time.monotonic)` 주입 | TTL 테스트를 sleep 없이 결정적으로 수행, 시스템 시계 변경 영향 제거 |
 | D-17 | 콘솔 인코딩 (Windows) | REPL 시작 시 stdin/stdout을 UTF-8로 재설정(`reconfigure`, 3.7+) — M1에서 실제 콘솔·파이프 입력 모두 확인 | 한글 키/값의 used_memory가 콘솔 코드페이지에 좌우되지 않도록 |
@@ -120,38 +120,34 @@
 | D-21 | 명령 하나의 시간 기준 (M1.2) | 공개 메서드마다 시계를 한 번만 읽고 만료 정리·판정·TTL 계산에 같은 `now`를 쓴다 | 한 명령 안에서 "정리 시점엔 살아 있고 판정 시점엔 만료" 같은 불일치 제거 |
 | D-22 | 만료 정리와 LRU 제거 순서 (M1.2) | 만료 정리를 먼저 하고 그 다음 한도 초과 여부를 판단한다 (SET, CONFIG SET 모두) | 이미 만료된 키가 LRU 제거로 계수되어 `evicted_keys`가 부풀지 않도록 (D-08과 정합) |
 | D-23 | stale 힙 항목 누적 (M1.2) | 압축하지 않는다. 한계로 기록하고 백로그로 둔다 | 정확성은 D-06 규칙으로 보장. 과도한 최적화 지양 (Owner 지시) |
+| D-24 | CLI 정수 토큰 (M1.3 · Notion M1.3 지시 권고 · **공식 요구 아님**) | ASCII 10진수만: 부호(`+`/`-`) 1개 선택 + 숫자 1개 이상, 선행 0 허용. `1.5`·`1e3`·`0x10`·전각/기타 문자 숫자 거부. 선행 0을 뺀 유효 자릿수 20 초과는 변환 전에 거부. 범위: `maxmemory` 0~2^63−1, `EXPIRE seconds` −2^31~2^31−1. 범위 밖·비정수 → `(error) ERR value is not an integer or out of range`. 검증 실패는 Store를 호출하지 않으므로 상태 불변, REPL 계속 | 2^63−1은 Redis의 64비트 부호 정수 한도, ±2^31은 TTL 초 단위로 약 68년 — `time.monotonic()`(배정밀도 실수)에 더해도 1µs 미만 정밀도 유지. 긴 숫자 문자열의 변환 비용·Python 자릿수 한도 회피 |
+| D-25 | 명령 인자 개수 규칙 (M1.3) | 토큰 수(명령 포함): SET 3, GET 2, DEL 2(키 1개만), EXISTS 2, DBSIZE 1, KEYS 1(패턴 없음 — `KEYS *`도 인자 개수 에러), EXPIRE 3, TTL 2, INFO 1~2, CONFIG SET 4. `exit`/`quit`는 토큰 1개일 때만 종료, 인자가 붙으면 인자 개수 에러 | 원문 명령 형식을 그대로 따른다. 다중 키 DEL·KEYS 패턴은 원문이 요구하지 않음 |
+| D-26 | 출력 표시 (M1.3) | `"value"` 표시는 `\\`·`\"`와 줄바꿈·CR·탭(`\n`·`\r`·`\t`)을 이스케이프해 한 줄로 보인다(저장 값은 그대로). KEYS는 원문 예시처럼 `1. "k"` 번호 목록, 비면 `(empty array)`. CLI는 stdin/stdout을 UTF-8로 재설정(`errors="replace"` 입력) | D-15 구체화, D-17 실행 |
 
 ## 5. 진행 상태
 
-판정: **PASS** = 해당 요구 전체가 구현·자동 테스트로 확인됨 · **PARTIAL** = Store 도메인 동작은 PASS, Redis 스타일 출력·문자열 파싱·CLI 부분이 M1.3 대상 · **미구현** · **미검증** = 실행 근거 없음. 기준: `feat/m1-core` M1.2 커밋, Python 3.14.6, 87 tests PASS.
+판정 기준: **PASS** = 구현 + 자동 테스트로 확인 · **PARTIAL** = 일부만 확인 · **미검증** = 실행 근거 없음. 기준: `feat/m1-core` M1.3 커밋, Windows 11 · Python 3.14.6, **121 tests PASS**, Windows 대화형 콘솔 실측([m1.3-windows-console.txt](../evidence/m1.3-windows-console.txt)). 필수 기능 판정은 실행 환경(3.8)·학습 완료·제출 판정과 분리한다.
 
 | 범위 | 상태 | 근거 |
 | --- | --- | --- |
 | F-01~F-03 이중 연결 리스트 | **PASS** | `dlinkedlist.py`, T-DL-01~09 |
 | F-04~F-07 체이닝 해시맵 | **PASS** | `hashmap.py`, T-HM-01~10 |
 | F-08~F-10 최소 힙 | **PASS** | `minheap.py`, T-HP-01~08 |
-| F-11 명령 전 만료 확인 | **PASS** | `store.py` `_purge_expired`·`_expire_if_needed`, T-TTL-05~08 |
-| F-12 Redis 스타일 출력 | 미구현 | M1.3 |
-| F-13 SET (`OK`·LRU 갱신) | PARTIAL — 저장·LRU PASS, `OK` 출력 M1.3 | T-ST-01, T-LRU-01~02 |
-| F-14 SET 덮어쓰기 TTL 삭제 | **PASS** | T-TTL-09 |
-| F-15 GET (`(nil)`/`"value"`) | PARTIAL — `None`/값 반환 PASS, 출력 M1.3 | T-ST-01~03 |
-| F-16 GET 성공 시만 LRU 갱신 | **PASS** | T-LRU-03~04 |
-| F-17 DEL (`1`/`0`) | PARTIAL — 반환 PASS, 출력 M1.3 | T-ST-04 |
-| F-18 DEL 시 데이터·LRU·TTL 정리 | **PASS** | T-ST-05, T-TTL-10 |
-| F-19 EXISTS / F-20 DBSIZE / F-21 KEYS | PARTIAL — 반환 PASS, 출력(배열·`(empty array)` 포함) M1.3 | T-ST-06~09 |
-| F-22 CONFIG SET maxmemory | PARTIAL — 0=무제한·설정·음수 거부 PASS, 문자열 정수 파싱·`OK` M1.3 | T-MEM-01~03 |
-| F-23 정수 파싱 실패 에러 | 미구현 | M1.3 |
-| F-24 INFO memory 3항목 | PARTIAL — `MemoryInfo` 3항목 PASS, `key:value` 출력 M1.3 | T-MEM-04 |
-| F-25 used_memory 공식 | **PASS** | T-MEM-05~07 (한글·이모지 포함) |
-| F-26 초과 시 LRU부터 반복 제거 | **PASS** | T-LRU-05~06, T-LRU-09 |
-| F-27 evicted_keys 누적 | **PASS** | T-LRU-07 (DEL·만료 미계수, D-08·D-22) |
-| F-28 단일 엔트리 OOM 거부 | PARTIAL — 거부·상태 보존 PASS, 에러 문자열 M1.3 | T-LRU-08 |
-| F-29~F-31 EXPIRE·TTL | PARTIAL — 반환값·즉시 만료·floor PASS, 출력·`seconds` 파싱 M1.3 | T-TTL-01~04 |
-| F-32 힙 기반 만료 탐색 | **PASS** | lazy deletion, T-TTL-10~13 |
-| F-33~F-40 CLI·에러·파싱·E2E | 미구현 | M1.3 |
-| C-02~C-05 | **PASS** | T-CON-01, T-CON-03~05 (store.py 포함) |
-| C-01 Python 3.8 | PARTIAL — 3.8 문법 정적 검사 PASS, **3.8 실행 미검증** | T-CON-02 |
-| D-11 CONFIG 한도 축소 즉시 제거 (설계 선택) | 구현·테스트 PASS — 공식 요구 아님 | T-MEM-03 |
+| F-11 명령 전 만료 확인 | **PASS** | `store.py`, T-TTL-05~08 |
+| F-12 Redis 스타일 출력 | **PASS** | `resp.py`, `test_resp`, T-CLI-01 |
+| F-13~F-21 String 명령 6개 | **PASS** | Store T-ST·T-LRU·T-TTL-09 + 출력 `test_commands_errors`·`test_cli` |
+| F-22~F-24 CONFIG SET maxmemory · 정수 에러 · INFO memory | **PASS** | T-MEM-01~04, T-ERR-03, D-24 경계 |
+| F-25~F-27 used_memory · LRU 제거 · evicted_keys | **PASS** | T-MEM-05~07, T-LRU-05~09 |
+| F-28 OOM 거부 + 에러 문자열 | **PASS** | T-LRU-08, `test_commands_errors` |
+| F-29~F-32 EXPIRE · TTL · 힙 기반 만료 | **PASS** | T-TTL-01~14 (T-TTL-14 정수 파싱은 M1.3 완료) |
+| F-33~F-34 REPL · exit/quit | **PASS** | T-CLI-02~03, subprocess T-E2E-02, Windows 콘솔 실측 |
+| F-35~F-38 표준 에러 4종 | **PASS** | T-ERR-01~03, OOM 문자열 |
+| F-39 값 파싱(공백 없는 값 + 큰따옴표 값) | **PASS** | `parser.py`, T-PAR-01~06 (+ D-09 혼합 규칙) |
+| F-40 원문 참고 예시 (공식 요구 아님, 검증 시나리오) | **재현 PASS** | T-E2E-01(FakeClock) + Windows 콘솔 실측(실제 3초) |
+| C-02~C-05 | **PASS** | T-CON-01, T-CON-03~05 (모듈별 import 허용 목록) |
+| C-06 범위 밖 기능 미구현 | **PASS** | 네트워크·영속성·복합 자료형·동시성 코드 없음 |
+| C-01 Python 3.8 이상 | **PARTIAL** — 제품·테스트 3.8 문법 검사 PASS, **3.8 인터프리터 실행 미검증** | T-CON-02, Lead의 tests/ 3.8 문법 확인 |
+| D-11 CONFIG 한도 축소 즉시 제거 (Owner 승인 설계 선택) | 구현·테스트 PASS — 공식 요구 아님 | T-MEM-03 |
 | B-1~B-5 보너스 | 범위 밖 | Owner 별도 결정 |
 
 실행 로그 요약은 [test-plan.md §6](test-plan.md#6-실행-결과).

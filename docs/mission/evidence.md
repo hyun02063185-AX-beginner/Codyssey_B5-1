@@ -13,9 +13,14 @@
 | 2026-12-14 | M1.2 구현 | Store: HashMap·LRU 리스트·만료 힙 결합, used_memory·maxmemory·evicted_keys, lazy deletion (Codex), Lead 독립 검토 | `feat/m1-core` M1.2 커밋, `mini_redis/store.py` | 완료 |
 | 2026-12-14 | M1.2 테스트 | `python -m unittest discover -s tests -v` on Python 3.14.6 → 87 tests OK (구현자·검토자 각 1회). 원문 예시 도메인 재현: user:1 제거, used_memory 22, evicted_keys 1 | [test-plan.md §6](../design/test-plan.md#6-실행-결과) | 87/87 PASS |
 | 2026-12-14 | 검사기 검증 | Store 결함 8종을 임시 사본에 주입 → 모두 실패 검출 | [RESUME.md](RESUME.md) QA | 8/8 검출 |
+| 2026-12-14 | M1.3 구현 | parser·resp·commands·cli·`__main__` — 필수 명령 10개, 표준 에러, 정수 경계, UTF-8 REPL (Codex), Lead 독립 검토 | `feat/m1-core` M1.3 커밋 | 완료 |
+| 2026-12-14 | M1.3 테스트 | `python -m unittest discover -s tests -v` on Python 3.14.6 → 121 tests OK (구현자·검토자 각 1회), subprocess UTF-8 E2E 포함 | [test-plan.md §6](../design/test-plan.md#6-실행-결과) | 121/121 PASS |
+| 2026-12-14 | 검사기 검증 | CLI 계층 결함 10종 임시 사본 주입 → 모두 검출 | [RESUME.md](RESUME.md) QA | 10/10 검출 |
+| 2026-12-14 | M-01 실측 | Windows 대화형 콘솔에서 원문 참고 예시 전체 재현, 실제 3.5초 대기 후 만료 확인, 원문 에러 3종 | [m1.3-windows-console.txt](../evidence/m1.3-windows-console.txt) | 일치 |
+| 2026-12-14 | M-02 실측 | 같은 콘솔에서 `SET 이름 "김철수"`·이모지 값 SET/GET, `used_memory:41` | 같은 기록 | 일치 |
 
-## 예정 (M1~M2, 미실시)
+## 예정 (미실시)
 
-- 파서·출력·CLI 자동 테스트와 원문 예시 E2E (M1.3)
-- 원문 실행 예시 재현 로그 (M-01), Windows 한글 입력 (M-02), Python 3.8 실행 (M-03), Mac 재개 (M-04)
-- 기능 완료 판정(FEATURE_GATE): 요구 ID별 PASS / 미검증 / 예외
+- Python 3.8 실행 (M-03), 교육장 Mac 재개 (M-04)
+- Owner 직접 타이핑 실습 (위 M-01·M-02는 에이전트가 pane에 입력을 전달한 실측)
+- FEATURE_GATE Owner 판정

@@ -31,7 +31,7 @@
 | 2026-12-25 | CLI 문서 대조 | M1.3 콘솔 및 M2 로그 12세션(162응답)과 실습·시연 표 비교. KEYS 순서·TTL 경과 조건 반영. 기존 실행 예시 유지 | [M1.3 실측](../evidence/m1.3-windows-console.txt), [M2 실측](../evidence/m2-windows-learning-cli.txt) | 기존 증거와 일치 |
 | 2026-12-25 | main 병합 가능성 | `git rev-list --left-right --count origin/main...HEAD` → 0 / 5 (기준 5b1b968), `git merge-base --is-ancestor origin/main HEAD` → 0 | [RESUME](RESUME.md) | fast-forward 가능 (실제 병합 미실시) |
 | 2026-12-25 | 문서 링크 검사 | README·AGENTS·docs Markdown 12개 파일의 상대 경로 및 절 앵커 180개 확인 | 사전평가 문서 변경 | PASS (누락 0) |
-| 2026-12-25 | AI 사전평가 1차 (Owner 전달) | 네이토 AI 평가 22:50:48, 14/17 PASS, #15~17 FAIL, 남은 기회 2회. 문항·판정 원문 미수령 | [1차 기록](ai-assessment-r1.md) | 82% |
+| 2026-12-25 | AI 사전평가 1차 (Owner 전달) | 네이토 AI 평가 22:50:48, 14/17 PASS, #15~17 FAIL, 남은 기회 2회. 항목별 주제·개선 의견은 Owner 요약으로 기록, 질문 전문은 없음 | [1차 기록](ai-assessment-r1.md) | 82% |
 | 2026-12-25 | M2.2 성능·메모리 측정 | `python docs/evidence/m2.2/bench_store.py` (Python 3.14.6). 키 1천·1만·10만 개. 10만 개에서 GET 평균 4.92us, 확장한 SET 최대 655.51ms, 10만 개 만료 정리 1251.75ms, 키당 Python 할당 530.8바이트(TTL 없음) | [bench-results.txt](../evidence/m2.2/bench-results.txt) | 측정 완료. 시간은 실행마다 달라짐 |
 | 2026-12-25 | M2.2 정책·메모리 모델 비교 | `python docs/evidence/m2.2/policy_compare.py`. LFU 예시 구현을 무작위 명령 12,000개로 검산, TTL 동작 확인, LRU/LFU 제거 대상·적중률, 오버헤드 모델, 샤드 분포 | [policy-results.txt](../evidence/m2.2/policy-results.txt) | 검산 일치 |
 | 2026-12-25 | M2.2 심화 시연 명령 | 시연 가이드 §9.2·9.4 표의 명령 23개를 실제 CLI 자식 프로세스에 입력하여 표와 비교 | [cli-demo.txt](../evidence/m2.2/cli-demo.txt) | 23/23 일치 |

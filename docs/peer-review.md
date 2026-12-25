@@ -30,7 +30,7 @@ python -m unittest -v tests.test_hashmap tests.test_dlinkedlist tests.test_minhe
 - [연결 리스트 테스트](../tests/test_dlinkedlist.py) T-DL-07~09에서 노드 동일성·양방향 연결과 1만 노드에서 순회를 막은 상태에서도 삽입·삭제·이동 성공을 확인한다.
 - [최소 힙 테스트](../tests/test_minheap.py) T-HP-01~08에서 루트 최소값, pop 순서, 기한 튜플 비교, 배열 확장과 힙 조건을 확인한다.
 
-공식 학습 목표별 소스·테스트·시연의 연결은 [사전평가 근거 색인](mission/pre-assessment.md)을 참조한다. §6과 §9의 질문은 학습용이다. AI 1차 평가(14/17)에서 통과하지 못한 세 주제의 답변은 [§9](#9-심화-질문과-ai-평가-항목-연결)에 있으며, 평가 문항의 원문은 아직 확보하지 못했다.
+공식 학습 목표별 소스·테스트·시연의 연결은 [사전평가 근거 색인](mission/pre-assessment.md)을 참조한다. §6과 §9의 질문은 학습용이다. AI 1차 평가(14/17)에서 통과하지 못한 세 주제의 답변은 [§9](#9-심화-질문과-ai-평가-항목-연결)에 있으며, 통과한 14개 항목의 시연 위치는 [§9.1](#91-이미-통과한-14개-항목)에 있다. 평가 질문의 전문은 확보하지 못했다.
 
 ## 2. 시연 1 — 기본 저장·조회·삭제와 CLI
 
@@ -281,17 +281,24 @@ python docs/evidence/m2.2/policy_compare.py
 
 ### 9.1 이미 통과한 14개 항목
 
-기존 시연을 그대로 사용한다. 1차 평가의 문항 원문을 받지 못해 **번호와 주제를 하나씩 연결하지 못했다.** 원문을 확인하면 마지막 열을 채운다. 그 전에는 아래 주제별 위치로 준비한다.
+기존 시연을 그대로 사용한다. 아래 번호와 주제는 Owner가 전달한 평가 항목 요약이며 평가 질문의 전문은 아니다. "짚어 줄 근거"는 평가의 개선 의견에 답하는 핵심이다.
 
-| 주제 | 시연·설명 위치 | 개념 | 코드 | 해당 번호 |
-| --- | --- | --- | --- | --- |
-| 기본 명령 6개와 출력 형식 | §2 | [학습 §1](learning-guide.md#1-이-미션에서-배우는-것) | [commands.py](../mini_redis/commands.py), [resp.py](../mini_redis/resp.py) | 확인 필요 |
-| 오류 처리와 REPL 지속 | §2, §7 | [학습 §1](learning-guide.md#1-이-미션에서-배우는-것) | [cli.py](../mini_redis/cli.py), [parser.py](../mini_redis/parser.py) | 확인 필요 |
-| 해시 함수·체이닝·확장 | §1, §2, §6 | [학습 §2](learning-guide.md#2-해시맵으로-키를-빠르게-찾기) | [hashmap.py](../mini_redis/hashmap.py) | 확인 필요 |
-| 이중 연결 리스트와 O(1) LRU | §3.1, §6 | [학습 §3~4](learning-guide.md#3-이중-연결-리스트와-노드-참조) | [dlinkedlist.py](../mini_redis/dlinkedlist.py) | 확인 필요 |
-| 메모리 한도·OOM·`used_memory` | §3, §4 | [학습 §4](learning-guide.md#4-lru와-메모리-한도) | [store.py](../mini_redis/store.py) | 확인 필요 |
-| 최소 힙과 TTL·지연 삭제 | §5 | [학습 §5](learning-guide.md#5-최소-힙과-ttl) | [minheap.py](../mini_redis/minheap.py) | 확인 필요 |
-| 직접 구현 제약·모듈 분리·테스트 | §1, §6 | [학습 §7](learning-guide.md#7-코드와-요구사항을-연결하여-읽기) | [test_constraints.py](../tests/test_constraints.py) | 확인 필요 |
+| 번호 | 평가 주제 | 짚어 줄 근거 | 보여 줄 곳 | 개념 | 코드 |
+| ---: | --- | --- | --- | --- | --- |
+| 1 | 기본 문자열 명령 | GET은 성공했을 때만 키를 MRU로 옮긴다 | [§2](#2-시연-1--기본-저장조회삭제와-cli), [§3.1](#31-조회-여부에-따른-제거-차이) B | [학습 4.1](learning-guide.md#41-가장-오래-사용되지-않은-키를-선택하는-방법) | [store](../mini_redis/store.py) `get` |
+| 2 | 메모리 한도 초과와 LRU 제거 | 한도를 13으로 낮추면 바로 제거된다(설계 선택 D-11). 만료 정리 → 한도 저장 → LRU 제거 순서 | [§3.1](#31-조회-여부에-따른-제거-차이), [§3.2](#32-oom과-설정-변경) | [학습 4.2](learning-guide.md#42-바이트-단위-메모리-계산) | [store](../mini_redis/store.py) `set_maxmemory`, `_evict_until_fit` |
+| 3 | 메모리 정보 3항목 | `INFO memory`의 세 줄 출력 | [§3.1](#31-조회-여부에-따른-제거-차이)의 출력 상자 | [학습 4.2](learning-guide.md#42-바이트-단위-메모리-계산) | [resp](../mini_redis/resp.py) `info_memory` |
+| 4 | EXPIRE·TTL | 만료 뒤 `(nil)`과 -2, 덮어쓴 값은 옛 기한이 지나도 유지 | [§5.1](#51-정상-만료-확인), [§5.2](#52-덮어쓰기와-옛-만료-후보) | [학습 5.4](learning-guide.md#54-지연-삭제lazy-deletion) | [store](../mini_redis/store.py) `expire`, `ttl`, `_purge_expired` |
+| 5 | 에러 처리 | 명령·인자·정수·따옴표 오류는 §2의 두 번째 표, OOM은 §3.2 | [§2](#2-시연-1--기본-저장조회삭제와-cli), [§3.2](#32-oom과-설정-변경) | [학습 1.2](learning-guide.md#12-명령-입력부터-결과-출력까지) | [commands](../mini_redis/commands.py) `execute`, `parse_int` |
+| 6 | 이중 연결 리스트 직접 구현 | 노드를 알고 있으면 이웃 연결만 바꾸므로 순회가 없다 | [§1 단위 테스트](#내부-자료구조-확인) T-DL-07~09 | [학습 3.2](learning-guide.md#32-노드의-위치를-이미-안다면-o1) | [dlinkedlist](../mini_redis/dlinkedlist.py) `_link_after`, `_unlink` |
+| 7 | FNV-1a 해시 함수 | 바이트마다 XOR → 곱셈, 마지막에 `& (버킷 수 - 1)` | [§1 단위 테스트](#내부-자료구조-확인) T-HM-07 | [학습 2.2](learning-guide.md#22-이-프로그램의-해시-함수) | [hashmap](../mini_redis/hashmap.py) `fnv1a_64`, `_bucket_index` |
+| 8 | 체이닝 충돌 해결 | `user:3`과 `이름`이 버킷 1에 함께 연결되는 과정 | [§1 단위 테스트](#내부-자료구조-확인) T-HM-08(모든 키를 한 버킷에 강제로 충돌시킨 100개) | [학습 2.3](learning-guide.md#23-충돌과-재해싱) | [hashmap](../mini_redis/hashmap.py) `put`, `_find_node` |
+| 9 | 로드 팩터와 확장 | 6개는 8칸 유지, 7개째에 16칸. 새 배열 → 인덱스 다시 계산 → 옮기기 | [§1 단위 테스트](#내부-자료구조-확인) T-HM-09~10 | [학습 2.3](learning-guide.md#23-충돌과-재해싱) | [hashmap](../mini_redis/hashmap.py) `put`, `_resize` |
+| 10 | 해시맵과 이중 연결 리스트 결합 | 해시맵은 찾기, 리스트는 사용 순서. Entry의 `lru_node`가 둘을 잇는다 | [§3.1](#31-조회-여부에-따른-제거-차이)의 설명 | [학습 6](learning-guide.md#6-세-자료구조의-통합-동작) | [store](../mini_redis/store.py) `Entry` |
+| 11 | O(1) LRU 추적 | 해시맵에서 Entry 찾기 → `lru_node` 얻기 → 맨 앞으로 이동 | [§3.1](#31-조회-여부에-따른-제거-차이) B | [학습 4.1](learning-guide.md#41-가장-오래-사용되지-않은-키를-선택하는-방법) | [store](../mini_redis/store.py) `get`, [dlinkedlist](../mini_redis/dlinkedlist.py) `move_to_front` |
+| 12 | 최소 힙 기반 TTL | 가장 이른 기한부터 꺼내고, 루트가 기한 전이면 멈춘다 | [§1 단위 테스트](#내부-자료구조-확인) T-HP-05~06, [§5.1](#51-정상-만료-확인) | [학습 5.3](learning-guide.md#53-힙-연산) | [minheap](../mini_redis/minheap.py) `peek`, `pop` |
+| 13 | LRU 제거와 메모리 갱신 | 33 → 22바이트, evicted 0 → 1. 한도 13에서 evicted 2 | [§3.1](#31-조회-여부에-따른-제거-차이), [§3.2](#32-oom과-설정-변경) | [학습 4.2](learning-guide.md#42-바이트-단위-메모리-계산) | [store](../mini_redis/store.py) `_remove_entry`, `_evict_until_fit` |
+| 14 | GET의 TTL·LRU 처리 | 성공·만료·없는 키의 세 갈래 | [§3.1](#31-조회-여부에-따른-제거-차이) B, [§5.1](#51-정상-만료-확인) | [학습 6](learning-guide.md#6-세-자료구조의-통합-동작)의 GET 표 | [store](../mini_redis/store.py) `get`, `_expire_if_needed` |
 
 ### 9.2 #15 LRU를 LFU로 바꾼다면
 

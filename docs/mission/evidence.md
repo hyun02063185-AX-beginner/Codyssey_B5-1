@@ -7,9 +7,35 @@
 | 2026-12-14 | 환경 | Windows 11 Pro 10.0.26300 · PowerShell 7.7.0 · Python 3.14.6 · Git 2.54.0 · Herdr 0.9.5 · Claude Code 2.1.346 · Codex CLI 0.177.4(미사용) | [RESUME.md](RESUME.md) Environment | 확인 |
 | 2026-12-14 | 저장소 | 원격 `Codyssey_B5-1` 빈 저장소(PUBLIC) 확인 → clone → M0 초기 문서 커밋 | M0 초기 커밋 | 확인 |
 | 2026-12-14 | 설계 검증 | FNV-1a 64 시험 벡터(`""`, `"a"`)와 한글 UTF-8 바이트 수(`이름`=6, `김철수`=9)를 Python 3.14.6에서 계산해 test-plan 기대값과 일치 확인 | [test-plan.md](../design/test-plan.md) T-HM-07, T-MEM-06 | 일치 |
+| 2026-12-14 | M1.1 구현 | 이중 연결 리스트·FNV-1a 체이닝 해시맵·배열 기반 최소 힙 구현 (Codex), Lead 독립 검토 | `feat/m1-core` M1.1 커밋, `mini_redis/` | 완료 |
+| 2026-12-14 | M1.1 테스트 | `python -m unittest discover -s tests -v` on Python 3.14.6 → 39 tests OK (구현자·검토자 각 1회) | [test-plan.md §6](../design/test-plan.md#6-실행-결과) | 39/39 PASS |
+| 2026-12-14 | 검사기 검증 | 제약·O(1)·확장 테스트에 위반 5종을 임시 사본으로 주입 → 모두 실패 검출 | [RESUME.md](RESUME.md) QA | 5/5 검출 |
+| 2026-12-14 | M1.2 구현 | Store: HashMap·LRU 리스트·만료 힙 결합, used_memory·maxmemory·evicted_keys, lazy deletion (Codex), Lead 독립 검토 | `feat/m1-core` M1.2 커밋, `mini_redis/store.py` | 완료 |
+| 2026-12-14 | M1.2 테스트 | `python -m unittest discover -s tests -v` on Python 3.14.6 → 87 tests OK (구현자·검토자 각 1회). 원문 예시 도메인 재현: user:1 제거, used_memory 22, evicted_keys 1 | [test-plan.md §6](../design/test-plan.md#6-실행-결과) | 87/87 PASS |
+| 2026-12-14 | 검사기 검증 | Store 결함 8종을 임시 사본에 주입 → 모두 실패 검출 | [RESUME.md](RESUME.md) QA | 8/8 검출 |
+| 2026-12-14 | M1.3 구현 | parser·resp·commands·cli·`__main__` — 필수 명령 10개, 표준 에러, 정수 경계, UTF-8 REPL (Codex), Lead 독립 검토 | `feat/m1-core` M1.3 커밋 | 완료 |
+| 2026-12-14 | M1.3 테스트 | `python -m unittest discover -s tests -v` on Python 3.14.6 → 121 tests OK (구현자·검토자 각 1회), subprocess UTF-8 E2E 포함 | [test-plan.md §6](../design/test-plan.md#6-실행-결과) | 121/121 PASS |
+| 2026-12-14 | 검사기 검증 | CLI 계층 결함 10종 임시 사본 주입 → 모두 검출 | [RESUME.md](RESUME.md) QA | 10/10 검출 |
+| 2026-12-14 | M-01 실측 | Windows 대화형 콘솔에서 원문 참고 예시 전체 재현, 실제 3.5초 대기 후 만료 확인, 원문 에러 3종 | [m1.3-windows-console.txt](../evidence/m1.3-windows-console.txt) | 일치 |
+| 2026-12-14 | M-02 실측 | 같은 콘솔에서 `SET 이름 "김철수"`·이모지 값 SET/GET, `used_memory:41` | 같은 기록 | 일치 |
+| 2026-12-22 | M2 자료 준비 기준 | Notion 운영 표준 v1.4·미션 카드·비공개 Owner 제공 원문 및 Git START/RESUME 확인. 문서 브랜치가 승인된 구현 SHA에서 분기됐고 원격 feat/m1-core와 내용 차이 없음 | `ed230c5072812ebf4dd8eb1bcaa95ed4bbd6cf6c` | 확인 |
+| 2026-12-22 | Windows 자동 테스트 재검증 | Windows 11 (빌드 26300) · PowerShell 7.7.1 · Python 3.14.6에서 `python -m unittest discover -s tests -v` 2회 (0.448초, 0.372초) | [m2-windows-learning-cli.txt](../evidence/m2-windows-learning-cli.txt) | 121/121 PASS ×2 |
+| 2026-12-22 | 해시 함수 실측 | 초기 버킷 8개에서 user:1=3, user:2=6, user:3=1, 이름=1. 학습 가이드의 충돌 예시 확인 | 같은 기록 | 일치 |
+| 2026-12-22 | 실습 및 평가 시연 검증 | `python -m mini_redis` 실제 자식 프로세스 UTF-8 파이프, 세션별 초기화, 실습 6개·평가 시연 6개 세션. 162개 응답 비교(종료 제외), 모든 세션 종료 코드 0 | 같은 기록 | 12/12 PASS |
+| 2026-12-22 | LRU·메모리·OOM | 30바이트 한도: GET 없이 user:1 제거·22바이트, GET 후 user:2 제거·24바이트. 한도 13 축소 시 13바이트·evicted 2, oversized overwrite OOM 및 기존 값 유지, 0 무제한에서 14바이트 성공 | 같은 기록 | 일치 |
+| 2026-12-22 | UTF-8·TTL·오류 | 한글 15바이트, 이모지 엔트리 추가 후 24바이트, 삭제 후 0. EXPIRE 5 직후 TTL 4·5.5초 후 nil/-2, 3.5초 대기 후 덮어쓴 값·재삽입 키 유지, TTL 재설정 26 관찰, 오류 후 정상 명령·빈 세션 복원 확인 | 같은 기록 | 일치 |
+| 2026-12-25 | AI 사전평가 기준 확인 | `git fetch origin` 및 main·학습자료 브랜치 별도 fetch, `git rev-parse`, `git diff --exit-code ed230c5 -- mini_redis tests` | 구현 `ed230c5`, 학습자료 `5b1b968` (원격 동일, Owner 승인), 원격 main `417f06f` | 구현·테스트 동일 |
+| 2026-12-25 | 자동 테스트 재실행 | Windows Python 3.14.6 `python -m unittest discover -s tests -v` → Ran 121 tests in 0.389s, OK, 종료 코드 0. T-CON-01~05 포함 | [사전평가 근거 색인](pre-assessment.md) | 121/121 PASS |
+| 2026-12-25 | 내부 자료구조 시연 명령 검증 | `python -m unittest -v tests.test_hashmap tests.test_dlinkedlist tests.test_minheap` → Ran 34 tests in 0.140s, OK | [시연 가이드](../peer-review.md#내부-자료구조-확인) | 34/34 PASS (전체 121개의 일부) |
+| 2026-12-25 | Python 3.8 환경·문법 | `python --version` → 3.14.6, `py -0p` → 3.14 계열 2개, `Get-Command python3.8,python38 -All` → 표시 없음. `ast.parse(..., feature_version=(3,8))`로 제품·테스트 23개 파일 확인 | T-CON-02 및 추가 문법 파싱 | 문법 PASS, 3.8 실제 실행 미검증 |
+| 2026-12-25 | CLI 문서 대조 | M1.3 콘솔 및 M2 로그 12세션(162응답)과 실습·시연 표 비교. KEYS 순서·TTL 경과 조건 반영. 기존 실행 예시 유지 | [M1.3 실측](../evidence/m1.3-windows-console.txt), [M2 실측](../evidence/m2-windows-learning-cli.txt) | 기존 증거와 일치 |
+| 2026-12-25 | main 병합 가능성 | `git rev-list --left-right --count origin/main...HEAD` → 0 / 5 (기준 5b1b968), `git merge-base --is-ancestor origin/main HEAD` → 0 | [RESUME](RESUME.md) | fast-forward 가능 (실제 병합 미실시) |
+| 2026-12-25 | 문서 링크 검사 | README·AGENTS·docs Markdown 12개 파일의 상대 경로 및 절 앵커 180개 확인 | 사전평가 문서 변경 | PASS (누락 0) |
 
-## 예정 (M1~M2, 미실시)
+이번 실행은 에이전트 검증이며 Owner 직접 수행 기록은 없다. 공식 평가 실행도 미진행이다.
 
-- 자동 테스트 전체 결과 (명령·Python 버전·커밋 SHA)
-- 원문 실행 예시 재현 로그 (M-01), Windows 한글 입력 (M-02), Python 3.8 실행 (M-03), Mac 재개 (M-04)
-- 기능 완료 판정(FEATURE_GATE): 요구 ID별 PASS / 미검증 / 예외
+## 예정 (미실시)
+
+- Python 3.8 실행 (M-03), 교육장 Mac 재개 (M-04)
+- Owner 직접 타이핑 실습·학습 확인·동료평가·제출 (M-01·M-02 및 2026-12-22 시연 검증은 에이전트 실행)
+- FEATURE_GATE Owner 판정

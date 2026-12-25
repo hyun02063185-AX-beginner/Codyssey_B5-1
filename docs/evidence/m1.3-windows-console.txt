@@ -1,0 +1,48 @@
+# M1.3 Windows 대화형 콘솔 실측 (M-01·M-02)
+# 2026-12-14 · Windows 11 Pro 10.0.26300 · Herdr 0.9.5 pane 안 PowerShell 콘솔 · Python 3.14.6 · feat/m1-core M1.3 작업 트리(커밋 직전)
+# 명령: python -m mini_redis — 입력은 Herdr pane run으로 한 줄씩 전달, EXPIRE 뒤 실제 3.5초 대기
+
+mini-redis> CONFIG SET maxmemory 30
+OK
+mini-redis> SET user:1 "Alice"
+OK
+mini-redis> SET user:2 "Bob"
+OK
+mini-redis> SET user:3 "Charlie"
+OK
+mini-redis> GET user:1
+(nil)
+mini-redis> INFO memory
+used_memory:22
+maxmemory:30
+evicted_keys:1
+mini-redis> KEYS
+1. "user:3"
+2. "user:2"
+mini-redis> EXPIRE user:2 3
+(integer) 1
+mini-redis> TTL user:2
+(integer) 2
+mini-redis> GET user:2
+(nil)
+mini-redis> TTL user:2
+(integer) -2
+mini-redis> CONFIG SET maxmemory abc
+(error) ERR value is not an integer or out of range
+mini-redis> GET
+(error) ERR wrong number of arguments for 'GET' command
+mini-redis> HELLO
+(error) ERR unknown command 'HELLO'
+mini-redis> CONFIG SET maxmemory 0
+OK
+mini-redis> SET 이름 "김철수"
+OK
+mini-redis> GET 이름
+"김철수"
+mini-redis> SET 이모지 "😀"
+OK
+mini-redis> INFO memory
+used_memory:41
+maxmemory:0
+evicted_keys:1
+mini-redis> quit

@@ -1,50 +1,122 @@
-# RESUME — B5-1 Mini Redis / M0 착수·설계 준비
+# RESUME — B5-1 Mini Redis / M2 학습·동료평가 자료 준비
 
-- Updated: 2026-12-14
-- Repo / Branch / Base SHA / HEAD: `hyun02063185-AX-beginner/Codyssey_B5-1` / `main` / 없음(빈 저장소의 최초 커밋) / 이 문서를 포함한 M0 초기 커밋 (`git log -1`로 확인)
-- Notion mission card / standard version: https://app.notion.com/p/3d462d4e038081219a0fc3358bbdf9f0 / v1.4 (2026-12-12)
-- Phase / Gate: **M0 완료 대기(Owner 검토)** · START_GATE = **PASS** (조건·미확인은 [START.md](START.md)) · FEATURE/STORY/VISUAL_DESIGN/CONTENT/VISUAL_QA/RELEASE = 미진행
-- Environment (2026-12-14 확인): Windows 11 Pro 10.0.26300 · shell PowerShell 7.7.0 (pwsh) + Git Bash · Python 3.14.6 (`py` 런처: 3.14만, 3.8 미설치) · Git 2.54.0.windows.1 (core.autocrlf=true → 저장소 `.gitattributes`로 LF 고정) · Herdr 0.9.5 standalone (이번 단계 Worker 미사용) · Claude Code 2.1.346, model `claude-opus-5-5` (Owner 지정 Medium; 추론 수준은 세션 설정값으로 에이전트 내부에서 별도 확인 불가) · Codex CLI 0.177.4 설치 확인, **미사용** · 권한: Claude Code auto 모드(Full Access·권한 우회 아님), 모델 변경 없음 · gh 2.99.0
-- Changed files: `README.md`, `AGENTS.md`, `.gitignore`, `.gitattributes`, `docs/mission/{START,RESUME,evidence}.md`, `docs/design/{requirements,architecture,test-plan}.md`
-- Protected: 공식 원문 전문(Notion 비공개 유지, 복제 금지). 제품 소스 없음 — 구현 미착수.
-- Owner-verified facts: Notion 미션 카드·원문 페이지의 Owner 결정. 저장소 내용은 아직 Owner 미검토.
-- QA command / result: `git diff --cached --check` (공백 오류 없음), Markdown 상대 링크 존재 확인, 원문 장문 비복제 점검 — 결과는 커밋 보고 참조. 테스트 코드 없음(M0).
-- Herdr agents + boundaries: Lead = Claude Opus 5.5 단독(L2). Codex 미사용. Claude는 로컬 커밋까지, push는 Owner.
+- Updated: 2026-12-25 (KST)
+- Repo / Branch: `hyun02063185-AX-beginner/Codyssey_B5-1` / `docs/b51-learning-materials`
+- 승인 구현 기준 / 실측 SHA: `ed230c5072812ebf4dd8eb1bcaa95ed4bbd6cf6c` (M1.3, `feat/m1-core`, Owner push 및 GPT 검토 완료)
+- 학습자료 기준 / 원격 반영·Owner 승인: `5b1b9683fea2ab11abec41e6a9819a4236533ca7` (`origin/docs/b51-learning-materials`, 2026-12-25 확인). 이 재개 기록을 포함하는 최종 로컬 HEAD는 `git log -1 --format=%H`로 확인한다.
+- Notion 미션 카드 / 운영 표준: https://app.notion.com/p/3d462d4e038081219a0fc3358bbdf9f0 / v1.4 https://app.notion.com/p/42962d4e03808166a75fd2f5383b0d9e
+- Phase / Gate: **M1.3 필수 구현 완료, M2 학습·실습·동료평가 자료 준비 및 AI 사전평가 대비 점검 완료 — Owner 검토 대기**. START_GATE = PASS. FEATURE_GATE = PARTIAL (F-01~F-39 PASS, F-40 참고 예시 PASS, C-01 Python 3.8 실제 실행 미검증). Owner 직접 학습·실습·동료평가·제출 미진행. STORY_GATE PARTIAL, CONTENT/VISUAL_DESIGN_GATE 미승인, VISUAL_QA_GATE 미진행(기존 Notion 상태).
+- Environment: Windows 11 (커널 버전 10.0.26300) · PowerShell 7.7.1 · Python 3.14.6 · Git 2.54.0.windows.1. `py -0p`에는 Python 3.14 계열만 표시됨. 기존 세션 모델·권한 설정 유지.
 
-## Next responsible agent / step
+## 1. 시작 기준 및 작업 범위 (2026-12-22 기록)
 
-1. **Owner:** `git push -u origin main` → 설계 문서 검토 → 아래 결정 사항 응답 → M1 범위 확정.
-2. **M1 (Claude Opus 5.5 Medium 설계·통합 + Codex GPT-6.2 Sol High 구현/기술 검토 — 역할 분리는 M1 지시에서 확정):** [architecture.md §7](../design/architecture.md#7-m1-구현-순서-제안) 순서로 자료구조 → Store → CLI 구현, 테스트 동시 작성. 작업 브랜치 `feat/m1-core` 권장.
+- Notion 운영 표준, 미션 카드, [START.md](START.md), 기존 RESUME 순으로 확인했다. Owner 제공 공식 미션 원문은 Notion 비공개 보관본을 대조했으며 공식 플랫폼 직접 대조는 미실시이다.
+- `git fetch origin` 후 `git status --short --branch`와 `git rev-parse origin/feat/m1-core`로 승인 구현 SHA 및 깨끗한 작업 트리를 확인했다. 기존 RESUME·Notion은 구현 브랜치 `feat/m1-core`, 현재 브랜치는 `docs/b51-learning-materials`여서 STOP/확인 필요로 보고했다. 이후 `git reflog show -2 --date=iso docs/b51-learning-materials` 및 `git diff --stat feat/m1-core..HEAD`로 2026-12-22에 승인 SHA에서 새로 만든 문서 브랜치이며 구현 내용의 차이가 없음을 확인했다. 현재 브랜치에서 작업을 이어갔다. 기존 clone의 fetch refspec은 feat/m1-core만 포함한다.
+- 변경 대상은 아래 7개 파일이다. 원문 전문을 복제하지 않았고 공식 F/C, 구현 D, 참고 시나리오 F-40 및 보너스 범위를 구분하였다.
+  - [README.md](../../README.md)
+  - [학습 가이드](../learning-guide.md)
+  - [직접 실습 가이드](../hands-on-guide.md)
+  - [동료평가 시연 가이드](../peer-review.md)
+  - [실행 증거 색인](evidence.md)
+  - [Windows 학습·시연 실행 기록](../evidence/m2-windows-learning-cli.txt)
+  - 이 RESUME.md
+- 보호 대상은 `mini_redis/`, `tests/`, `docs/design/`, `AGENTS.md`, `docs/mission/START.md` 및 별도 `../story-work` 저장소이다. 제품·테스트·설계 파일은 검증 기준 SHA와 동일하다. 스토리 저장소는 시작과 검증 후 브랜치 master, HEAD `62ee59de74aba4097c734e3edb67f3296e88fb42`, 깨끗한 트리로 확인하였다.
 
-## Pending Owner decisions
+## 2. 요구사항 대조 및 QA (2026-12-22 기록)
 
-| ID | 질문 | 권고 |
+| 항목 | 검증 방법 | 결과 |
 | --- | --- | --- |
-| Q1 | 설계 선택 D-01~D-17 승인 (특히 D-01 허용 범위, D-08 evicted_keys 대상, D-11 한도 축소 시 즉시 제거) | 문서안대로 승인 |
-| Q2 | Python 3.8 실제 실행 확인 방법: ① `py install 3.8`(사용자 범위 설치, 관리자 권한 불필요 — 설치 전 Owner 승인) ② 교육장 Mac에서 확인 ③ 문법 정적 검사만 | ① 또는 ②, M2 전 1회 |
-| Q3 | 보너스(B-1~B-5) 착수 여부·순서 | 필수 FEATURE_GATE 이후 별도 결정 |
+| F-01~10 자료구조 | 학습 가이드 2·3·5절과 `hashmap.py`, `dlinkedlist.py`, `minheap.py` 및 T-HM/T-DL/T-HP 대응 대조 | 설명 일치 |
+| F-11~21 기본 명령 | 학습 가이드 1·6절, 실습 2절, 시연 2절 및 Store/CLI 응답 | 일치 |
+| F-22~28 메모리/ OOM/LRU | 학습 가이드 4절, 실습 3·4절, 시연 3·4절. UTF-8 산식, GET 유무, OOM 및 D-11 구분 | 일치 |
+| F-29~32 TTL | 학습 가이드 5절, 실습 5절, 시연 5절. 실제 시간 경과·덮어쓰기·재삽입·재설정·즉시 만료 | 일치 |
+| F-33~39 CLI/오류, F-40 참고 예시 | 실습 2·6절, 시연 2·7절. Redis 스타일 응답과 재실행 초기화·오류 후 입력, 참고 시나리오 자동 테스트 | 일치 |
+| C-01~06 및 D | [요구사항 대응표](../design/requirements.md) 및 [테스트 계획](../design/test-plan.md) 대조. Python 3.8 실제 실행 미검증을 명시 | 3.8 실실행 외 설명·제약 일치 |
+| 기존 자동 테스트 | `python -m unittest discover -s tests -v` (Windows Python 3.14.6) | **121/121 PASS ×2** (0.448초, 0.372초), 종료 코드 0 |
+| 문서의 실제 CLI 명령 | `python -m mini_redis` 자식 프로세스 UTF-8 입출력. 실습 6개 및 평가 시연 6개 세션, 162개 명령 응답 비교 및 종료 코드 확인 | **12/12 PASS**, [실행 로그](../evidence/m2-windows-learning-cli.txt) |
+| 해시 인덱스 예시 | `HashMap()._bucket_index` 실측 (초기 용량 8) | user:1=3, user:2=6, user:3=1, 이름=1 |
+| 문서 링크 및 공백 | 상대 파일 링크 존재·코드 펜스 균형 확인, `git diff --cached --check` | PASS |
 
-## Learning content (범위 밖 · 기록만)
+실제 CLI 실측의 핵심 결과
 
-- Main Story 후보: Mini Redis 동작·구현 흐름 (SET → 해시 → LRU → 메모리 초과 제거 → TTL 만료)
-- Side Quest 후보: 시간복잡도·Big-O / 자료구조 비교 / 해싱·충돌·Rehashing / 캐시 교체 정책
-- S0는 실제 구현과 Owner 직접 학습 이후. 이번 단계에서 스토리·웹 콘텐츠 미작성.
+- 메모리 30바이트, A의 사용량 22·evicted 1(user:1 제거), B의 사용량 24·evicted 1(user:2 제거). 13바이트 축소 시 13·evicted 2, 14바이트 단일 엔트리 덮어쓰기 OOM에서 기존 값 유지. 무제한 설정 후 14바이트 저장 성공.
+- 이름/김철수 15바이트, emoji/😀 추가 24바이트, 삭제 후 9·0바이트, evicted 0.
+- EXPIRE 5초 직후 TTL 4 관찰, 실제 5.5초 후 GET nil·TTL -2. 기존 TTL을 지운 SET과 삭제·재삽입 뒤 실제 3.5초 후 새 값 유지. TTL 30초로 재설정한 키는 이전 기한 경과 후 살아 있으며 TTL 26을 관찰했다.
+- 잘못된 명령·인자 개수·정수·따옴표·KEYS 패턴 오류 이후 정상 명령 성공. exit/quit 후 빈 저장소의 DBSIZE 0, KEYS empty array, 메모리 세 카운터 모두 0 확인. KEYS 순서와 TTL 남은 정수 초는 입력 시점에 따라 달라질 수 있으므로 문서에 조건을 표시했다.
 
-## Push / merge / publish
+이번 실측은 에이전트가 실제 프로그램을 UTF-8 파이프로 구동한 검증이다. 사람이 직접 키보드로 실습하거나 동료평가한 기록은 아직 없다. 기존 2026-12-14 Windows 대화형 콘솔 증거는 [m1.3-windows-console.txt](../evidence/m1.3-windows-console.txt)에 보존한다.
 
-- Push: **OWNER_PENDING** (`git push -u origin main`)
-- Merge / publish: 해당 없음
+## 3. 미검증·다음 작업
 
-## Rebuild on a fresh Mac
+| 항목 | 상태 / 다음 작업 |
+| --- | --- |
+| Python 3.8 (C-01, M-03, Q2) | 문법 검사 PASS, 실제 인터프리터 실행 미검증. Owner가 검증 환경과 방법 결정 |
+| 교육장 Mac(M-04) | 재개·실행 미검증 |
+| Owner 직접 학습(M2) | [학습 가이드](../learning-guide.md) → [직접 실습](../hands-on-guide.md) → [동료평가 시연](../peer-review.md) 순으로 진행, 실습 결과 및 자기 설명 기록 |
+| 동료평가·제출 | 미진행 |
+| 보너스(B-1~B-5, Q3) | Owner의 별도 결정 대기 |
+| Story/Map | 별도 단계, Owner 학습 이후 기존 참고 초안 재검토 및 정식 STORY_GATE |
 
-`git clone https://github.com/hyun02063185-AX-beginner/Codyssey_B5-1.git` → `python3 --version`(3.8+) → 문서 읽기 순서는 [AGENTS.md](../../AGENTS.md) → (M1 이후) `python3 -m unittest discover -s tests -v`
+기존 비필수 백로그 BL-1(힙 stale 압축), BL-2(불변식 assert), BL-3(무작위 참조 모델 테스트), BL-5(CLI private helper import), BL-6(제약 테스트 확장)은 유지한다. BL-4 큰 TTL 정수는 M1.3 D-24로 해결되었다. 이전 M1.3의 QA·Herdr 협업·Owner 결정 기록은 구현 기준 커밋의 RESUME(`git show ed230c5:docs/mission/RESUME.md`), [테스트 계획](../design/test-plan.md) 및 [증거 색인](evidence.md)에 있다.
 
-## v1.1 기록
+## 4. Push / merge / publish
 
-- WORK_LEVEL: L2
-- LEAD_AGENT: Claude Opus 5.5 (Claude Code)
-- REVIEW_AGENT: pending (Owner 검토; 독립 AI 검토는 M1 설계 확정 시 필요하면 1회)
-- REUSED_BASELINE: none (신규 저장소)
-- QA_RUN: `git diff --cached --check`, 링크 확인
+- Push: 2026-12-25 `origin/docs/b51-learning-materials` = `5b1b9683fea2ab11abec41e6a9819a4236533ca7` 반영 확인 및 Owner 승인. 이번 사전점검 로컬 커밋의 push는 **OWNER_PENDING** — `git push origin docs/b51-learning-materials`
+- main 병합·공개: Owner 검토 이후 판단. 에이전트는 로컬 커밋까지 수행한다.
+
+## 5. 작업 기록 (2026-12-22 · 운영 표준 §5-A)
+
+- WORK_LEVEL: L2 (학습 문서 작성과 실제 CLI·요구사항 일치 검증)
+- LEAD_AGENT: Codex (문서 작성 및 검증). 현재 세션 모델 유지, Claude 미사용.
+- REVIEW_AGENT: pending (Owner 검토; 에이전트 자체 요구사항·코드·명령 결과 대조 완료)
+- SCOPE: 위 7개 문서·실행 기록, 소스/테스트/설계와 별도 스토리 저장소 보호
+- REUSED_BASELINE: `ed230c5072812ebf4dd8eb1bcaa95ed4bbd6cf6c`, 기존 121 tests PASS 및 Windows 대화형 콘솔 증거
+- QA_RUN: 121/121 PASS ×2, 실제 CLI 12/12 세션·162 응답 PASS, 링크·공백 확인
+- CONTEXT_HANDOFF: 이 RESUME 및 자료 커밋 `06ff9d4a24f8e9ad541fb9e2ec8db1585f94a185`
+- USAGE: 미측정
+- TOKEN_WASTE_OBSERVED: none (테스트 재실행 두 번째는 실제 시연 증거와 한 로그에 결과 기록)
+
+## 6. AI 사전평가 대비 점검 (2026-12-25)
+
+### 기준 및 범위
+
+- START_GATE PASS. Notion 운영 표준 v1.4 → 미션 카드 → START/RESUME 확인 후 `git fetch origin`. 기존 RESUME의 Push 대기 표기와 실제 원격 학습자료 SHA가 달라 STOP 보고하였고, Owner가 원격 `5b1b968` 반영 및 두 기준 SHA의 구분을 승인하였다. Notion 카드의 M1.3 승인 구현 `ed230c5`는 그대로이다.
+- 비공개 Notion의 Owner 제공 원문을 직접 대조하였다. 공식 플랫폼 직접 대조·평가 문항·평가 대상 브랜치는 미확인이다. [사전평가 근거 색인](pre-assessment.md)에 4개 학습 목표와 F-01~39, 참고 F-40, C-01~06의 구현/테스트/실측/학습/시연 위치와 판정을 연결하였다.
+- 변경 범위: README, 학습·실습·동료평가 문서, 요구사항/아키텍처/테스트 계획의 부정확한 설명 및 링크, START의 과거 상태 표기, 새 근거 색인, evidence, RESUME. 기존 제품·테스트·CLI 증거 재사용. `mini_redis/`와 `tests/`의 구현은 승인 기준과 동일하다. 미션 스토리와 My Tech Story 스킬은 작업 범위 밖이다.
+
+### 검증 결과
+
+| 확인 | 실제 명령 및 결과 |
+| --- | --- |
+| 전체 회귀 | `python -m unittest discover -s tests -v` → Python 3.14.6, 121/121 PASS (0.389초, 종료 코드 0) |
+| 내부 구조 시연 | `python -m unittest -v tests.test_hashmap tests.test_dlinkedlist tests.test_minheap` → 34/34 PASS (0.140초, 전체의 일부) |
+| 제약 | T-CON-01~05 모두 PASS. 핵심 세 모듈의 배열·체인·노드·heapify와 제품 import 소스 확인. 금지 자료형·대체 라이브러리 사용 없음, 별도 모듈/docstring 확인 |
+| 3.8 확인 | `python --version` → 3.14.6, `py -0p` → 3.14 계열 2개, `Get-Command python3.8,python38 -All` 표시 없음. `ast.parse(..., feature_version=(3,8))` 제품·테스트 23파일 PASS. 실제 3.8 인터프리터 미검증 |
+| CLI 증거 대조 | 2026-12-14 콘솔 및 2026-12-22 M2 12세션·162응답을 현재 실습·시연 표와 대조하여 일치 확인. 기존 CLI 입력 예시는 변경하지 않음 |
+| 문서 링크 | README·AGENTS·docs Markdown 12개, 상대 파일 및 절 앵커 180개 확인, 누락 0 |
+| 소스 및 테스트 동일성 | `git diff --exit-code ed230c5 -- mini_redis tests` → 종료 코드 0 |
+
+판정은 F-01~39 PASS, F-40 참고 예시 재현 PASS, C-02~06 PASS, C-01 PARTIAL이다. FEATURE_GATE PARTIAL. 4개 공식 학습 목표의 설명 근거를 확보했으며 Owner 직접 실습·이해도 및 동료평가는 아직 미진행이다.
+
+### 원격 main 병합 준비
+
+- `git fetch origin refs/heads/main:refs/remotes/origin/main refs/heads/docs/b51-learning-materials:refs/remotes/origin/docs/b51-learning-materials` 후 `git rev-parse`로 확인한 값은 원격 main `417f06f1518bcdfec845c35910dfe56c7a49cda7`, 학습자료 `5b1b9683fea2ab11abec41e6a9819a4236533ca7`, 구현 `ed230c5072812ebf4dd8eb1bcaa95ed4bbd6cf6c`이다.
+- 점검 시작 시 `git rev-list --left-right --count origin/main...HEAD` → `0 5`, `git merge-base origin/main HEAD` → `417f06f`, `git merge-base --is-ancestor origin/main HEAD` → 종료 코드 0. 원격 main의 독자 커밋이 없어서 fast-forward 가능하며 이 시점의 병합 충돌 위험은 없다. `git diff --stat origin/main..HEAD` → 34파일(구현·테스트 23파일과 문서·실행 증거 포함). main에는 아직 구현과 자료가 미포함되어 있다.
+- Owner가 평가 대상 브랜치를 확인하고 결정해야 한다. 현재 로컬 문서 점검 커밋의 push 및 main 병합·AI 평가 실행은 Owner 승인 대기.
+
+### 남은 사항 / 다음 작업
+
+1. Owner가 [사전평가 근거 색인](pre-assessment.md)·수정된 문서와 로컬 커밋 검토.
+2. 평가 대상 브랜치·공식 평가 절차 확인 후 필요한 경우 Owner가 push 및 main 병합 여부 결정. 정확한 push 명령은 `git push origin docs/b51-learning-materials`.
+3. Python 3.8 실실행 검증 방법과 교육장 Mac 재개 일정 결정. Owner 직접 학습·실습·동료평가 후 실제 결과 기록.
+4. AI 사전평가는 별도 승인 이후 진행(총 3회 기회 중 이번 작업에서 사용한 횟수 0).
+
+- WORK_LEVEL: L2 (요구사항 및 자료 교차 대조·실행 검증)
+- LEAD_AGENT: Codex 단독, 현재 세션 모델 및 권한 설정 유지. Claude 미사용.
+- REVIEW_AGENT: Owner 검토 대기
+- SCOPE: 위 문서·증거, 제품/테스트·스토리/스킬 보호
+- REUSED_BASELINE: 구현 `ed230c5`, 학습자료 `5b1b968`, M1.3/M2 CLI 증빙
+- QA_RUN: 121/121, 시연용 34/34, 23파일 3.8 문법 검사 PASS, 기존 로그 대조, 상대 링크·절 앵커 180개 PASS, Git 비교
+- CONTEXT_HANDOFF: 이 RESUME.md 및 `git log -1 --format=%H`로 확인하는 최종 로컬 커밋
 - USAGE: 미측정
 - TOKEN_WASTE_OBSERVED: none

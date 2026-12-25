@@ -1,12 +1,52 @@
-# RESUME — B5-1 Mini Redis / M2 학습·동료평가 자료 준비
+# RESUME — B5-1 Mini Redis / M2.2 AI 1차 평가 반영·심화 학습 자료
 
 - Updated: 2026-12-25 (KST)
-- Repo / Branch: `hyun02063185-AX-beginner/Codyssey_B5-1` / `docs/b51-learning-materials`
-- 승인 구현 기준 / 실측 SHA: `ed230c5072812ebf4dd8eb1bcaa95ed4bbd6cf6c` (M1.3, `feat/m1-core`, Owner push 및 GPT 검토 완료)
-- 학습자료 기준 / 원격 반영·Owner 승인: `5b1b9683fea2ab11abec41e6a9819a4236533ca7` (`origin/docs/b51-learning-materials`, 2026-12-25 확인). 이 재개 기록을 포함하는 최종 로컬 HEAD는 `git log -1 --format=%H`로 확인한다.
+- Repo / Branch / Base: `hyun02063185-AX-beginner/Codyssey_B5-1` / `docs/b51-ai-review-improvements` / `main` `f238fbe2cdb39cd55150e9c5ded3953b35f2afef` (PR #1 병합). 최종 HEAD는 `git log -1 --format=%H`로 확인한다.
+- 구현 기준: `ed230c5072812ebf4dd8eb1bcaa95ed4bbd6cf6c` (M1.3). `mini_redis/`와 `tests/`는 이 커밋과 같다.
 - Notion 미션 카드 / 운영 표준: https://app.notion.com/p/3d462d4e038081219a0fc3358bbdf9f0 / v1.4 https://app.notion.com/p/42962d4e03808166a75fd2f5383b0d9e
-- Phase / Gate: **M1.3 필수 구현 완료, M2 학습·실습·동료평가 자료 준비 및 AI 사전평가 대비 점검 완료 — Owner 검토 대기**. START_GATE = PASS. FEATURE_GATE = PARTIAL (F-01~F-39 PASS, F-40 참고 예시 PASS, C-01 Python 3.8 실제 실행 미검증). Owner 직접 학습·실습·동료평가·제출 미진행. STORY_GATE PARTIAL, CONTENT/VISUAL_DESIGN_GATE 미승인, VISUAL_QA_GATE 미진행(기존 Notion 상태).
-- Environment: Windows 11 (커널 버전 10.0.26300) · PowerShell 7.7.1 · Python 3.14.6 · Git 2.54.0.windows.1. `py -0p`에는 Python 3.14 계열만 표시됨. 기존 세션 모델·권한 설정 유지.
+- Phase / Gate: **M2.2 심화 학습 자료 보강 완료 — Owner 검토 대기**. START_GATE = PASS. FEATURE_GATE = PARTIAL (C-01 Python 3.8 실제 실행 미검증). AI 사전평가 1차 14/17, 재평가 미실시(남은 기회 2회). Owner 직접 학습·실습·동료평가·제출 미진행. STORY_GATE 등 스토리 게이트는 기존 상태 유지.
+- Environment: Windows 11 (10.0.26300) · Python 3.14.6 · AMD Ryzen 5 5600XT
+
+## 0. M2.2 작업 기록 (2026-12-25)
+
+### 시작 확인
+
+- `git fetch` 뒤 `origin/main` = `f238fbe`가 작업 지시의 기준과 일치하여 새 브랜치를 만들었다.
+- **기록 불일치(보고 사항):** Notion 미션 카드는 2026-12-14 상태이다(main 병합 미실시, M2 대기). 이전 RESUME도 병합 전 상태였다. 작업 지시와 Git 실측이 일치하므로 그 기준으로 진행했다. Notion 카드는 수정하지 않았다.
+
+### 변경 파일
+
+- 신규: [advanced-topics.md](../advanced-topics.md), [ai-assessment-r1.md](ai-assessment-r1.md), `docs/evidence/m2.2/`(측정·비교 스크립트 2개와 결과 3개)
+- 수정: [peer-review.md](../peer-review.md)(§9 추가, §8 기록란), [README.md](../../README.md), [learning-guide.md](../learning-guide.md)(연결 문장), [pre-assessment.md](pre-assessment.md)(자체 점검임을 표시), [evidence.md](evidence.md), 이 문서
+- 보호: `mini_redis/`, `tests/`, `docs/design/`, `AGENTS.md`, `START.md`, 미션 스토리, My Tech Story 스킬
+
+### 검증
+
+| 확인 | 결과 |
+| --- | --- |
+| `python -m unittest discover -s tests -v` | 121/121 PASS (0.709초) |
+| `git diff --exit-code ed230c5 -- mini_redis tests` | 0 (변경 없음) |
+| `python docs/evidence/m2.2/policy_compare.py` | LFU 예시와 참조 구현 12,000회 비교 일치 |
+| `python docs/evidence/m2.2/bench_store.py` | 측정 완료, 약 84초. 시간은 실행마다 많게는 약 2배 달라짐 |
+| 시연 가이드 §9.2·9.4 명령 | 실제 CLI와 23/23 일치 |
+| 문서 상대 링크·절 앵커 | Markdown 14개, 링크 245개, 누락 0 |
+
+### 남은 일
+
+1. **1차 평가 원문 확보:** 17개 문항과 항목별 근거·개선 의견의 원문을 받지 못했다. #1~14는 번호와 시연 위치를 연결하지 못했고, PASS 항목의 개선 의견도 반영하지 못했다. 원문을 받으면 [1차 기록](ai-assessment-r1.md) 2·4절과 [시연 가이드 §9.1](../peer-review.md#91-이미-통과한-14개-항목)을 채운다.
+2. **Owner:** 자료 검토 → 직접 학습·자기 설명 → push·병합·재평가 여부 결정
+3. Notion 미션 카드 상태 갱신 여부 결정
+4. Python 3.8 실행, 교육장 Mac 재개는 계속 미검증
+
+### Push / merge / 기록
+
+- Push: **OWNER_PENDING** — `git push origin docs/b51-ai-review-improvements`. main 병합과 AI 재평가도 하지 않았다.
+- WORK_LEVEL: L2 · LEAD_AGENT: Claude Opus 5.6 단독 · REVIEW_AGENT: pending (Owner)
+- REUSED_BASELINE: 구현 `ed230c5`, main `f238fbe` · USAGE: 미측정 · TOKEN_WASTE_OBSERVED: 측정 스크립트를 시간 단축과 원인 확인을 위해 3회 실행
+
+---
+
+아래 1~6절은 M2 준비 단계(`docs/b51-learning-materials`)의 이전 기록이다. 상태 문구는 작성 당시 기준이다.
 
 ## 1. 시작 기준 및 작업 범위 (2026-12-22 기록)
 

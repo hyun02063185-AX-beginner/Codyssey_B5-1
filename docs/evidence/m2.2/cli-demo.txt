@@ -1,0 +1,58 @@
+# 심화 시연 CLI 실측 (2026-12-25, Windows 11, Python 3.14.6)
+# python -m mini_redis 자식 프로세스에 UTF-8 파이프로 입력했다. 에이전트 실행이며 사람이 타이핑한 기록이 아니다.
+
+mini-redis> CONFIG SET maxmemory 6
+OK
+mini-redis> SET a 1
+OK
+mini-redis> SET b 1
+OK
+mini-redis> SET c 1
+OK
+mini-redis> GET a
+"1"
+mini-redis> GET a
+"1"
+mini-redis> GET a
+"1"
+mini-redis> GET b
+"1"
+mini-redis> GET c
+"1"
+mini-redis> SET d 1
+OK
+mini-redis> GET a
+(nil)
+mini-redis> KEYS
+1. "c"
+2. "d"
+3. "b"
+mini-redis> INFO memory
+used_memory:6
+maxmemory:6
+evicted_keys:1
+mini-redis> CONFIG SET maxmemory 0
+OK
+mini-redis> DEL b
+(integer) 1
+mini-redis> DEL c
+(integer) 1
+mini-redis> DEL d
+(integer) 1
+mini-redis> SET session x
+OK
+mini-redis> INFO memory
+used_memory:8
+maxmemory:0
+evicted_keys:1
+mini-redis> EXPIRE session 3600
+(integer) 1
+mini-redis> EXPIRE session 3600
+(integer) 1
+mini-redis> EXPIRE session 3600
+(integer) 1
+mini-redis> INFO memory
+used_memory:8
+maxmemory:0
+evicted_keys:1
+mini-redis> quit

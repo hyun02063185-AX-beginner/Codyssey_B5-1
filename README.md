@@ -50,7 +50,8 @@ python -m unittest discover -s tests -v
 | --- | --- | --- |
 | 1 | [학습 가이드](docs/learning-guide.md) | 실제 명령이 세 자료구조를 연결하여 실행되는 원리와 관련 코드 이해 |
 | 2 | [직접 실습 가이드](docs/hands-on-guide.md) | CLI 명령을 직접 입력하고 예상 결과와 비교, 메모리·LRU·TTL 검증 |
-| 3 | [동료평가 시연 가이드](docs/peer-review.md) | 실행 결과와 핵심 코드로 구현 원리를 설명, 질문에 답변 |
+| 3 | [심화 학습 자료](docs/advanced-topics.md) | LRU와 LFU 비교, 10만 개 데이터의 병목, 실제 메모리 오버헤드. 구현 범위 밖의 설계는 가상 확장으로 표시 |
+| 4 | [동료평가 시연 가이드](docs/peer-review.md) | 실행 결과와 핵심 코드로 구현 원리를 설명, 질문에 답변 |
 
 각 단계는 앞 단계에서 이해한 개념을 실제 동작으로 확인하고 자신의 말로 설명하는 과정이다.
 
@@ -63,13 +64,15 @@ python -m unittest discover -s tests -v
 | START_GATE | PASS ([착수 근거](docs/mission/START.md)) |
 | FEATURE_GATE | PARTIAL — Python 3.8 인터프리터 실제 실행 미검증(3.8 문법 검사 PASS) |
 | Owner 직접 실습·학습·동료평가·제출 | 미진행 |
-| AI 사전평가 준비 | [요구사항·학습 목표 점검 결과](docs/mission/pre-assessment.md), Owner 검토 대기. 평가 대상 브랜치·공식 평가 문항 미확인 |
+| AI 사전평가 | 1차 14/17 PASS (82%, 2026-12-25), 남은 기회 2회. FAIL 3개 항목의 학습 자료를 보완했으며 재평가는 하지 않음 ([1차 기록과 보완 대응표](docs/mission/ai-assessment-r1.md)) |
 
 ## 설계 및 실행 근거
 
 | 문서 | 내용 |
 | --- | --- |
-| [AI 사전평가 근거 색인](docs/mission/pre-assessment.md) | 공식 학습 목표 4개 및 필수 기능·제약별 소스, 테스트, 실행 증거, 학습·시연 위치 |
+| [AI 사전평가 1차 기록](docs/mission/ai-assessment-r1.md) | 공식 AI 평가 결과와 항목별 보완 위치 |
+| [심화 측정 결과](docs/evidence/m2.2/bench-results.txt) · [정책 비교 결과](docs/evidence/m2.2/policy-results.txt) | 1천·1만·10만 개의 시간·메모리, LRU/LFU·메모리 모델 비교 |
+| [자체 점검 근거 색인](docs/mission/pre-assessment.md) | 평가 전 자체 점검. 공식 학습 목표 4개 및 필수 기능·제약별 소스, 테스트, 실행 증거, 학습·시연 위치 |
 | [요구사항 대응표](docs/design/requirements.md) | 공식 요구사항(F), 제약(C), 보너스(B), 구현 설계 선택(D) |
 | [아키텍처](docs/design/architecture.md) | 모듈 구성과 세 자료구조의 책임·상태 동기화 |
 | [테스트 계획](docs/design/test-plan.md) | 요구사항별 테스트와 기존 실행 결과 |

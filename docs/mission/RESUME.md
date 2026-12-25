@@ -1,13 +1,65 @@
-# RESUME — B5-1 Mini Redis / M2.2 AI 1차 평가 반영·심화 학습 자료
+# RESUME — B5-1 Mini Redis / M2.3 AI 평가 완료·학습 준비 마감
 
 - Updated: 2026-12-25 (KST)
-- Repo / Branch / Base: `hyun02063185-AX-beginner/Codyssey_B5-1` / `docs/b51-ai-review-improvements` / `main` `f238fbe2cdb39cd55150e9c5ded3953b35f2afef` (PR #1 병합). 최종 HEAD는 `git log -1 --format=%H`로 확인한다.
+- Repo / Branch / Base: `hyun02063185-AX-beginner/Codyssey_B5-1` / `docs/b51-learning-ready` / `main` `68b8e8aa262f64f5b24329c215065c86fbca2b23` (PR #2 병합). 최종 HEAD는 `git log -1 --format=%H`로 확인한다.
 - 구현 기준: `ed230c5072812ebf4dd8eb1bcaa95ed4bbd6cf6c` (M1.3). `mini_redis/`와 `tests/`는 이 커밋과 같다.
 - Notion 미션 카드 / 운영 표준: https://app.notion.com/p/3d462d4e038081219a0fc3358bbdf9f0 / v1.4 https://app.notion.com/p/42962d4e03808166a75fd2f5383b0d9e
-- Phase / Gate: **M2.2 심화 학습 자료 보강 완료 — Owner 검토 대기**. START_GATE = PASS. FEATURE_GATE = PARTIAL (C-01 Python 3.8 실제 실행 미검증). AI 사전평가 1차 14/17, 재평가 미실시(남은 기회 2회). Owner 직접 학습·실습·동료평가·제출 미진행. STORY_GATE 등 스토리 게이트는 기존 상태 유지.
-- Environment: Windows 11 (10.0.26300) · Python 3.14.6 · AMD Ryzen 5 5600XT
+- Phase / Gate: **M2.3 학습 준비 완료 — Owner 검토 및 직접 학습 대기**. AI 사전평가 2차 17/17 PASS (남은 기회 1회). START_GATE = PASS. FEATURE_GATE = PARTIAL (C-01 Python 3.8 실제 실행 미검증). 스토리 게이트는 기존 상태 유지.
+- Environment: Windows 11 (10.0.26300) · Python 3.14.6
 
-## 0. M2.2 작업 기록 (2026-12-25)
+## 0. M2.3 작업 기록 (2026-12-25)
+
+### 준비 완료와 직접 수행의 구분
+
+| 구분 | 상태 | 근거 |
+| --- | --- | --- |
+| 필수 기능 구현 | 완료 | F-01~39 PASS, 자동 테스트 121/121 |
+| AI 사전평가 | 완료 | [2차 기록](ai-assessment-r2.md) 17/17 PASS |
+| 학습 준비 (자료·시연·로그 연결) | 완료 | [학습](../learning-guide.md), [실습](../hands-on-guide.md), [심화](../advanced-topics.md), [시연](../peer-review.md) |
+| Owner 직접 CLI 실습 | **미진행** | 저장된 로그는 모두 에이전트 실행이다 |
+| Owner 자기 설명 확인 | **미진행** | [학습 가이드 §8](../learning-guide.md#8-자기-설명-확인) |
+| 동료평가·제출 | **미진행** | [시연 가이드 §8](../peer-review.md#8-동료평가-기록)의 기록란이 비어 있다 |
+
+### 작업과 검증
+
+- 시작 확인: `git fetch` 뒤 `origin/main` = `68b8e8a`가 지시의 기준과 일치했다. **기록 불일치(보고 사항):** Notion 미션 카드는 2026-12-14 상태(M1.3, main 병합 미실시)이다. 에이전트는 수정하지 않았고 아래에 갱신용 내용을 정리했다.
+- 신규: [ai-assessment-r2.md](ai-assessment-r2.md). 수정: README, 학습 가이드(5.2 TTL 계산 예시 한 문단), 시연 가이드(§1·§9 안내), pre-assessment(안내 문장), evidence, 이 문서.
+- 2차 개선 의견 17개를 기존 자료와 대조했다. #4의 숫자 예시만 없어 추가했고 나머지는 연결만 했다.
+- 회귀 121/121 PASS. 제품 코드·테스트·설계·측정 결과·심화 자료·1차 기록은 `68b8e8a`와 같다. 상대 링크·절 앵커 392개 누락 0, 로그 줄 번호 링크 확인.
+- 하지 않은 것: 새 성능 실험, AI 3차 평가, 미션 스토리·스킬 수정, push·병합.
+
+### 다음 작업
+
+1. **Owner:** 이 브랜치 검토 후 push·병합 — `git push origin docs/b51-learning-ready` (**OWNER_PENDING**)
+2. **Owner:** 학습 → 직접 실습 → 자기 설명 → 심화 → 동료평가. 결과는 시연 가이드 §8에 직접 기록
+3. Notion 미션 카드 갱신 (아래 내용 사용)
+4. Python 3.8 실제 실행, 교육장 Mac 재개는 계속 미검증
+5. 정식 STORY_GATE는 Owner 직접 학습 이후 별도 단계에서 진행
+
+### Notion 미션 카드 인수인계
+
+카드의 같은 이름 필드에 옮겨 적는다. 병합 SHA는 이 브랜치를 병합한 뒤 채운다.
+
+| 카드 필드 | 갱신할 내용 |
+| --- | --- |
+| 단계 | M2.3 학습 준비 완료·AI 사전평가 완료(17/17) — Owner 직접 학습·실습 대기 |
+| 실제 수행 | 필수 기능 구현, 학습·실습·심화·시연 자료 작성, AI 사전평가 2회 완료. **Owner 직접 실습·자기 설명·동료평가·제출 미진행** |
+| GitHub | main `68b8e8a` (PR #1 학습 자료, PR #2 심화 자료 병합). M2.3 브랜치 `docs/b51-learning-ready` 병합 여부: (병합 후 SHA 기입) |
+| 현재 게이트 | START_GATE PASS. FEATURE_GATE PARTIAL (Python 3.8 실제 실행 미검증). STORY_GATE PARTIAL 유지 (Owner 직접 학습 전) |
+| 마지막 검증 | 2026-12-25 Windows Python 3.14.6에서 121/121 PASS (에이전트 실행). 제품·테스트는 `ed230c5`와 동일 |
+| AI 사전평가 (새 항목) | 1차 22:50:48 14/17 (82%) → 2차 23:24:12 17/17 (100%). #15 LFU, #16 대규모 병목, #17 메모리 모델 전환. 남은 기회 1회, 3차 미실행 |
+| 다음 액션 | Owner 직접 CLI 실습 → 자기 설명 → 동료평가·제출. Python 3.8 실제 실행 확인. 이후 정식 STORY_GATE |
+| 현재 상태 | M2.3 학습 준비 완료 — Owner 직접 학습 대기 |
+
+### 기록
+
+- WORK_LEVEL: L1 (문서 한정) · LEAD_AGENT: Claude Opus 5.6 단독 · REVIEW_AGENT: pending (Owner) · USAGE: 미측정
+
+---
+
+아래는 이전 단계의 기록이며 상태 문구는 작성 당시 기준이다. M2.2 브랜치는 이후 PR #2로 main에 병합되었고 2차 평가도 완료되었다.
+
+## 0-1. M2.2 작업 기록 (2026-12-25)
 
 ### 시작 확인
 

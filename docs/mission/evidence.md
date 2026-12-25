@@ -36,8 +36,11 @@
 | 2026-12-25 | M2.2 정책·메모리 모델 비교 | `python docs/evidence/m2.2/policy_compare.py`. LFU 예시 구현을 무작위 명령 12,000개로 검산, TTL 동작 확인, LRU/LFU 제거 대상·적중률, 오버헤드 모델, 샤드 분포 | [policy-results.txt](../evidence/m2.2/policy-results.txt) | 검산 일치 |
 | 2026-12-25 | M2.2 심화 시연 명령 | 시연 가이드 §9.2·9.4 표의 명령 23개를 실제 CLI 자식 프로세스에 입력하여 표와 비교 | [cli-demo.txt](../evidence/m2.2/cli-demo.txt) | 23/23 일치 |
 | 2026-12-25 | M2.2 회귀 | `python -m unittest discover -s tests -v` → Ran 121 tests in 0.709s, OK. `git diff --exit-code ed230c5 -- mini_redis tests` → 0 | 작업 브랜치 `docs/b51-ai-review-improvements` | 121/121 PASS, 제품·테스트 변경 없음 |
+| 2026-12-25 | AI 사전평가 2차 (Owner 전달) | 네이토 AI 평가 23:24:12, 17/17 PASS, #15~17 FAIL → PASS, 남은 기회 1회. 개선 의견은 Owner 요약으로 기록 | [2차 기록](ai-assessment-r2.md) | 100% |
+| 2026-12-25 | M2.3 TTL 계산 예시 확인 | Store에 고정 시계를 넣어 EXPIRE 5 이후 100.3초 → 4, 104.5초 → 0, 105.0초 → -2 확인 (시작 100.0초) | [학습 5.2](../learning-guide.md#52-이-프로그램에서-ttl을-저장하는-방법) | 일치 |
+| 2026-12-25 | M2.3 회귀 | `python -B -m unittest discover -s tests` → 121개 OK. `git diff --exit-code 68b8e8a -- mini_redis tests docs/evidence docs/advanced-topics.md docs/design docs/mission/ai-assessment-r1.md` → 0 | 작업 브랜치 `docs/b51-learning-ready` | 121/121 PASS, 보호 대상 변경 없음 |
 
-2026-12-14~25의 실행은 모두 에이전트 검증이며 Owner 직접 수행 기록은 없다. AI 사전평가 1차는 Owner가 결과를 전달했고, 재평가는 하지 않았다.
+2026-12-14~25의 실행은 모두 에이전트 검증이며 Owner 직접 수행 기록은 없다. AI 사전평가 1·2차 결과는 Owner가 전달했고, 3차 평가는 하지 않았다.
 
 ## 예정 (미실시)
 

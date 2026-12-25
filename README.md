@@ -63,14 +63,16 @@ python -m unittest discover -s tests -v
 | Windows 재검증 | 2026-12-25, Python 3.14.6에서 자동 테스트 121/121 PASS. 기존 2026-12-22 실제 CLI 12개 시나리오와 문서 대조 완료 |
 | START_GATE | PASS ([착수 근거](docs/mission/START.md)) |
 | FEATURE_GATE | PARTIAL — Python 3.8 인터프리터 실제 실행 미검증(3.8 문법 검사 PASS) |
-| Owner 직접 실습·학습·동료평가·제출 | 미진행 |
-| AI 사전평가 | 1차 14/17 PASS (82%, 2026-12-25), 남은 기회 2회. FAIL 3개 항목의 학습 자료를 보완했으며 재평가는 하지 않음 ([1차 기록과 보완 대응표](docs/mission/ai-assessment-r1.md)) |
+| 학습 준비 | 완료 — 학습·실습·심화·시연 자료와 실행 로그 연결 (에이전트 작성·검증) |
+| 학습자 직접 수행 | **미진행** — Owner 직접 실습, 자기 설명, 동료평가, 제출. AI 평가 통과와 별개이다 |
+| AI 사전평가 | **완료 — 2차 17/17 PASS (100%, 2026-12-25)**. 1차 14/17에서 #15~17 전환, 남은 기회 1회 ([2차 기록](docs/mission/ai-assessment-r2.md)) |
 
 ## 설계 및 실행 근거
 
 | 문서 | 내용 |
 | --- | --- |
-| [AI 사전평가 1차 기록](docs/mission/ai-assessment-r1.md) | 공식 AI 평가 결과와 항목별 보완 위치 |
+| [AI 사전평가 2차 기록](docs/mission/ai-assessment-r2.md) | 17/17 PASS 결과와 항목별 설명 위치·실행 로그·코드 연결 |
+| [AI 사전평가 1차 기록](docs/mission/ai-assessment-r1.md) | 14/17 결과와 보완 대응표 (당시 기록 보존) |
 | [심화 측정 결과](docs/evidence/m2.2/bench-results.txt) · [정책 비교 결과](docs/evidence/m2.2/policy-results.txt) | 1천·1만·10만 개의 시간·메모리, LRU/LFU·메모리 모델 비교 |
 | [자체 점검 근거 색인](docs/mission/pre-assessment.md) | 평가 전 자체 점검. 공식 학습 목표 4개 및 필수 기능·제약별 소스, 테스트, 실행 증거, 학습·시연 위치 |
 | [요구사항 대응표](docs/design/requirements.md) | 공식 요구사항(F), 제약(C), 보너스(B), 구현 설계 선택(D) |

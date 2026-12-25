@@ -2,7 +2,7 @@
 
 - 러너: `python -m unittest discover -s tests -v` (표준 라이브러리, 외부 설치 없음)
 - 시간: `Store(clock=FakeClock())` 주입으로 TTL을 sleep 없이 검증 (D-16). 실제 시간 경과 확인은 수동 실측 1회로 evidence에 기록.
-- 모든 Store 시나리오 끝에 `_check_invariants()` 호출 ([architecture.md §3](architecture.md#불변식-모든-명령-종료-시점)).
+- 모든 Store 시나리오 끝에 `_check_invariants()` 호출 ([architecture.md §3](architecture.md#불변식-store-명령-처리-시점)).
 - 요구 ID는 [requirements.md](requirements.md). **F/C = 필수 대응**, D = 설계 선택 고정용. 보너스(B)는 범위 밖.
 
 ## 1. 자료구조 단위 테스트

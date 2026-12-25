@@ -14,9 +14,23 @@ python -m unittest discover -s tests -v
 python -m mini_redis
 ```
 
-기존 검증 환경은 Python 3.14.6이며 자동 테스트 121개 통과가 확인되었다. Python 3.8 문법 검사는 통과했지만 3.8에서의 실제 실행은 미검증이다.
+2026-12-25 검증 환경은 Python 3.14.6이며 자동 테스트 121개 통과가 재확인되었다. Python 3.8 문법 검사는 통과했지만 3.8에서의 실제 실행은 미검증이다.
 
 처음에는 `mini-redis>`에서 아래 첫 실습을 시작한다. 각 시연 묶음이 끝날 때 `quit`으로 종료하고 PowerShell에서 `python -m mini_redis`를 다시 실행하여 빈 저장소로 돌아온다. 표의 명령은 Mini Redis 프롬프트 뒤에 직접 입력한다.
+
+### 내부 자료구조 확인
+
+CLI에서 보이는 저장·조회·제거 결과와 함께 내부 동작의 근거를 제시한다. REPL을 열기 전이나 `quit` 후 PowerShell로 다음 단위 테스트를 실행할 수 있다(2026-12-25 에이전트 실행 34/34 PASS).
+
+```powershell
+python -m unittest -v tests.test_hashmap tests.test_dlinkedlist tests.test_minheap
+```
+
+- [해시맵 테스트](../tests/test_hashmap.py) T-HM-07~10에서 FNV-1a 벡터, 동일 버킷 충돌, 6개 유지·7번째 삽입 시 확장 및 재해싱 보존을 확인한다.
+- [연결 리스트 테스트](../tests/test_dlinkedlist.py) T-DL-07~09에서 노드 동일성·양방향 연결과 1만 노드에서 순회를 막은 상태에서도 삽입·삭제·이동 성공을 확인한다.
+- [최소 힙 테스트](../tests/test_minheap.py) T-HP-01~08에서 루트 최소값, pop 순서, 기한 튜플 비교, 배열 확장과 힙 조건을 확인한다.
+
+공식 학습 목표별 소스·테스트·시연의 연결은 [사전평가 근거 색인](mission/pre-assessment.md)을 참조한다. §6의 예상 질문은 학습용이며 공식 평가 문항은 아직 확보되지 않았다.
 
 ## 2. 시연 1 — 기본 저장·조회·삭제와 CLI
 
@@ -52,7 +66,7 @@ python -m mini_redis
 
 - [cli.py](../mini_redis/cli.py) `repl` → [parser.py](../mini_redis/parser.py) `tokenize` → [commands.py](../mini_redis/commands.py) `execute` → [store.py](../mini_redis/store.py) `Store.set/get` → [resp.py](../mini_redis/resp.py) 출력의 순서를 설명한다.
 - [hashmap.py](../mini_redis/hashmap.py)에서 `fnv1a_64`, `_bucket_index`, `_find_node`를 보여 주며 키 문자열이 해시값과 버킷 인덱스로 변환되고 체인에서 문자열 비교로 찾는 과정을 설명한다.
-- 키가 같은 버킷에 들어가도 별도 노드가 유지된다. 적재율 0.75를 초과할 경우 `_resize`가 재해싱한다. 이는 CLI의 키 결과로 관찰할 수 있는 동일 데이터 보존과 관련된 내부 동작이다. 내부 충돌 및 확장 조건은 소스와 [test_hashmap.py](../tests/test_hashmap.py)의 테스트를 근거로 설명한다.
+- 서로 다른 키가 같은 버킷에 들어가도 별도 노드가 유지된다. 적재율 0.75를 초과할 경우 `_resize`가 재해싱한다. 이는 CLI의 키 결과로 관찰할 수 있는 동일 데이터 보존과 관련된 내부 동작이다. 내부 충돌 및 확장 조건은 소스와 [test_hashmap.py](../tests/test_hashmap.py)의 테스트를 근거로 설명한다.
 
 `quit` 후 다음 세션으로 이동한다.
 
@@ -126,7 +140,7 @@ B의 상태에서 계속 입력한다.
 (error) OOM command not allowed when used_memory > 'maxmemory'
 ```
 
-한도를 축소하면 즉시 LRU까지 제거하는 규칙은 D-11이다. 크기가 14바이트인 엔트리 자체가 한도 13을 초과하여 SET 실패한 것을 보여 준다. 살아 있는 기존 값이 보존되고, 0으로 한도를 해제하면 SET이 성공한다.
+한도를 축소하면 사용량이 한도 이하가 될 때까지 LRU 키를 즉시 제거하는 규칙은 D-11이다. 크기가 14바이트인 엔트리 자체가 한도 13을 초과하여 SET 실패한 것을 보여 준다. 살아 있는 기존 값이 보존되고, 0으로 한도를 해제하면 SET이 성공한다.
 
 종료 후 새 세션을 준비한다.
 

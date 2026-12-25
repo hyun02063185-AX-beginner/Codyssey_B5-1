@@ -1,14 +1,14 @@
 # RESUME — B5-1 Mini Redis / M2 학습·동료평가 자료 준비
 
-- Updated: 2026-12-22 (KST)
+- Updated: 2026-12-25 (KST)
 - Repo / Branch: `hyun02063185-AX-beginner/Codyssey_B5-1` / `docs/b51-learning-materials`
 - 승인 구현 기준 / 실측 SHA: `ed230c5072812ebf4dd8eb1bcaa95ed4bbd6cf6c` (M1.3, `feat/m1-core`, Owner push 및 GPT 검토 완료)
-- 학습자료·실행 증거 커밋: `06ff9d4a24f8e9ad541fb9e2ec8db1585f94a185` (로컬). 이 재개 기록을 포함하는 최종 HEAD는 `git log -1 --format=%H`로 확인한다.
+- 학습자료 기준 / 원격 반영·Owner 승인: `5b1b9683fea2ab11abec41e6a9819a4236533ca7` (`origin/docs/b51-learning-materials`, 2026-12-25 확인). 이 재개 기록을 포함하는 최종 로컬 HEAD는 `git log -1 --format=%H`로 확인한다.
 - Notion 미션 카드 / 운영 표준: https://app.notion.com/p/3d462d4e038081219a0fc3358bbdf9f0 / v1.4 https://app.notion.com/p/42962d4e03808166a75fd2f5383b0d9e
-- Phase / Gate: **M1.3 필수 구현 완료, M2 학습·실습·동료평가 자료 준비 및 에이전트 검증 완료 — Owner 검토 대기**. START_GATE = PASS. FEATURE_GATE = PARTIAL (F-01~F-39 PASS, F-40 참고 예시 PASS, C-01 Python 3.8 실제 실행 미검증). Owner 직접 학습·실습·동료평가·제출 미진행. STORY_GATE PARTIAL, CONTENT/VISUAL_DESIGN_GATE 미승인, VISUAL_QA_GATE 미진행(기존 Notion 상태).
+- Phase / Gate: **M1.3 필수 구현 완료, M2 학습·실습·동료평가 자료 준비 및 AI 사전평가 대비 점검 완료 — Owner 검토 대기**. START_GATE = PASS. FEATURE_GATE = PARTIAL (F-01~F-39 PASS, F-40 참고 예시 PASS, C-01 Python 3.8 실제 실행 미검증). Owner 직접 학습·실습·동료평가·제출 미진행. STORY_GATE PARTIAL, CONTENT/VISUAL_DESIGN_GATE 미승인, VISUAL_QA_GATE 미진행(기존 Notion 상태).
 - Environment: Windows 11 (커널 버전 10.0.26300) · PowerShell 7.7.1 · Python 3.14.6 · Git 2.54.0.windows.1. `py -0p`에는 Python 3.14 계열만 표시됨. 기존 세션 모델·권한 설정 유지.
 
-## 1. 시작 기준 및 작업 범위
+## 1. 시작 기준 및 작업 범위 (2026-12-22 기록)
 
 - Notion 운영 표준, 미션 카드, [START.md](START.md), 기존 RESUME 순으로 확인했다. Owner 제공 공식 미션 원문은 Notion 비공개 보관본을 대조했으며 공식 플랫폼 직접 대조는 미실시이다.
 - `git fetch origin` 후 `git status --short --branch`와 `git rev-parse origin/feat/m1-core`로 승인 구현 SHA 및 깨끗한 작업 트리를 확인했다. 기존 RESUME·Notion은 구현 브랜치 `feat/m1-core`, 현재 브랜치는 `docs/b51-learning-materials`여서 STOP/확인 필요로 보고했다. 이후 `git reflog show -2 --date=iso docs/b51-learning-materials` 및 `git diff --stat feat/m1-core..HEAD`로 2026-12-22에 승인 SHA에서 새로 만든 문서 브랜치이며 구현 내용의 차이가 없음을 확인했다. 현재 브랜치에서 작업을 이어갔다. 기존 clone의 fetch refspec은 feat/m1-core만 포함한다.
@@ -22,7 +22,7 @@
   - 이 RESUME.md
 - 보호 대상은 `mini_redis/`, `tests/`, `docs/design/`, `AGENTS.md`, `docs/mission/START.md` 및 별도 `../story-work` 저장소이다. 제품·테스트·설계 파일은 검증 기준 SHA와 동일하다. 스토리 저장소는 시작과 검증 후 브랜치 master, HEAD `62ee59de74aba4097c734e3edb67f3296e88fb42`, 깨끗한 트리로 확인하였다.
 
-## 2. 요구사항 대조 및 QA
+## 2. 요구사항 대조 및 QA (2026-12-22 기록)
 
 | 항목 | 검증 방법 | 결과 |
 | --- | --- | --- |
@@ -61,10 +61,10 @@
 
 ## 4. Push / merge / publish
 
-- Push: **OWNER_PENDING** — `git push origin docs/b51-learning-materials`
+- Push: 2026-12-25 `origin/docs/b51-learning-materials` = `5b1b9683fea2ab11abec41e6a9819a4236533ca7` 반영 확인 및 Owner 승인. 이번 사전점검 로컬 커밋의 push는 **OWNER_PENDING** — `git push origin docs/b51-learning-materials`
 - main 병합·공개: Owner 검토 이후 판단. 에이전트는 로컬 커밋까지 수행한다.
 
-## 5. 작업 기록 (운영 표준 §5-A)
+## 5. 작업 기록 (2026-12-22 · 운영 표준 §5-A)
 
 - WORK_LEVEL: L2 (학습 문서 작성과 실제 CLI·요구사항 일치 검증)
 - LEAD_AGENT: Codex (문서 작성 및 검증). 현재 세션 모델 유지, Claude 미사용.
@@ -75,3 +75,48 @@
 - CONTEXT_HANDOFF: 이 RESUME 및 자료 커밋 `06ff9d4a24f8e9ad541fb9e2ec8db1585f94a185`
 - USAGE: 미측정
 - TOKEN_WASTE_OBSERVED: none (테스트 재실행 두 번째는 실제 시연 증거와 한 로그에 결과 기록)
+
+## 6. AI 사전평가 대비 점검 (2026-12-25)
+
+### 기준 및 범위
+
+- START_GATE PASS. Notion 운영 표준 v1.4 → 미션 카드 → START/RESUME 확인 후 `git fetch origin`. 기존 RESUME의 Push 대기 표기와 실제 원격 학습자료 SHA가 달라 STOP 보고하였고, Owner가 원격 `5b1b968` 반영 및 두 기준 SHA의 구분을 승인하였다. Notion 카드의 M1.3 승인 구현 `ed230c5`는 그대로이다.
+- 비공개 Notion의 Owner 제공 원문을 직접 대조하였다. 공식 플랫폼 직접 대조·평가 문항·평가 대상 브랜치는 미확인이다. [사전평가 근거 색인](pre-assessment.md)에 4개 학습 목표와 F-01~39, 참고 F-40, C-01~06의 구현/테스트/실측/학습/시연 위치와 판정을 연결하였다.
+- 변경 범위: README, 학습·실습·동료평가 문서, 요구사항/아키텍처/테스트 계획의 부정확한 설명 및 링크, START의 과거 상태 표기, 새 근거 색인, evidence, RESUME. 기존 제품·테스트·CLI 증거 재사용. `mini_redis/`와 `tests/`의 구현은 승인 기준과 동일하다. 미션 스토리와 My Tech Story 스킬은 작업 범위 밖이다.
+
+### 검증 결과
+
+| 확인 | 실제 명령 및 결과 |
+| --- | --- |
+| 전체 회귀 | `python -m unittest discover -s tests -v` → Python 3.14.6, 121/121 PASS (0.389초, 종료 코드 0) |
+| 내부 구조 시연 | `python -m unittest -v tests.test_hashmap tests.test_dlinkedlist tests.test_minheap` → 34/34 PASS (0.140초, 전체의 일부) |
+| 제약 | T-CON-01~05 모두 PASS. 핵심 세 모듈의 배열·체인·노드·heapify와 제품 import 소스 확인. 금지 자료형·대체 라이브러리 사용 없음, 별도 모듈/docstring 확인 |
+| 3.8 확인 | `python --version` → 3.14.6, `py -0p` → 3.14 계열 2개, `Get-Command python3.8,python38 -All` 표시 없음. `ast.parse(..., feature_version=(3,8))` 제품·테스트 23파일 PASS. 실제 3.8 인터프리터 미검증 |
+| CLI 증거 대조 | 2026-12-14 콘솔 및 2026-12-22 M2 12세션·162응답을 현재 실습·시연 표와 대조하여 일치 확인. 기존 CLI 입력 예시는 변경하지 않음 |
+| 문서 링크 | README·AGENTS·docs Markdown 12개, 상대 파일 및 절 앵커 180개 확인, 누락 0 |
+| 소스 및 테스트 동일성 | `git diff --exit-code ed230c5 -- mini_redis tests` → 종료 코드 0 |
+
+판정은 F-01~39 PASS, F-40 참고 예시 재현 PASS, C-02~06 PASS, C-01 PARTIAL이다. FEATURE_GATE PARTIAL. 4개 공식 학습 목표의 설명 근거를 확보했으며 Owner 직접 실습·이해도 및 동료평가는 아직 미진행이다.
+
+### 원격 main 병합 준비
+
+- `git fetch origin refs/heads/main:refs/remotes/origin/main refs/heads/docs/b51-learning-materials:refs/remotes/origin/docs/b51-learning-materials` 후 `git rev-parse`로 확인한 값은 원격 main `417f06f1518bcdfec845c35910dfe56c7a49cda7`, 학습자료 `5b1b9683fea2ab11abec41e6a9819a4236533ca7`, 구현 `ed230c5072812ebf4dd8eb1bcaa95ed4bbd6cf6c`이다.
+- 점검 시작 시 `git rev-list --left-right --count origin/main...HEAD` → `0 5`, `git merge-base origin/main HEAD` → `417f06f`, `git merge-base --is-ancestor origin/main HEAD` → 종료 코드 0. 원격 main의 독자 커밋이 없어서 fast-forward 가능하며 이 시점의 병합 충돌 위험은 없다. `git diff --stat origin/main..HEAD` → 34파일(구현·테스트 23파일과 문서·실행 증거 포함). main에는 아직 구현과 자료가 미포함되어 있다.
+- Owner가 평가 대상 브랜치를 확인하고 결정해야 한다. 현재 로컬 문서 점검 커밋의 push 및 main 병합·AI 평가 실행은 Owner 승인 대기.
+
+### 남은 사항 / 다음 작업
+
+1. Owner가 [사전평가 근거 색인](pre-assessment.md)·수정된 문서와 로컬 커밋 검토.
+2. 평가 대상 브랜치·공식 평가 절차 확인 후 필요한 경우 Owner가 push 및 main 병합 여부 결정. 정확한 push 명령은 `git push origin docs/b51-learning-materials`.
+3. Python 3.8 실실행 검증 방법과 교육장 Mac 재개 일정 결정. Owner 직접 학습·실습·동료평가 후 실제 결과 기록.
+4. AI 사전평가는 별도 승인 이후 진행(총 3회 기회 중 이번 작업에서 사용한 횟수 0).
+
+- WORK_LEVEL: L2 (요구사항 및 자료 교차 대조·실행 검증)
+- LEAD_AGENT: Codex 단독, 현재 세션 모델 및 권한 설정 유지. Claude 미사용.
+- REVIEW_AGENT: Owner 검토 대기
+- SCOPE: 위 문서·증거, 제품/테스트·스토리/스킬 보호
+- REUSED_BASELINE: 구현 `ed230c5`, 학습자료 `5b1b968`, M1.3/M2 CLI 증빙
+- QA_RUN: 121/121, 시연용 34/34, 23파일 3.8 문법 검사 PASS, 기존 로그 대조, 상대 링크·절 앵커 180개 PASS, Git 비교
+- CONTEXT_HANDOFF: 이 RESUME.md 및 `git log -1 --format=%H`로 확인하는 최종 로컬 커밋
+- USAGE: 미측정
+- TOKEN_WASTE_OBSERVED: none

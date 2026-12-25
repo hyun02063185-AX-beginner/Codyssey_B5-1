@@ -24,6 +24,15 @@
 | 2026-12-22 | 실습 및 평가 시연 검증 | `python -m mini_redis` 실제 자식 프로세스 UTF-8 파이프, 세션별 초기화, 실습 6개·평가 시연 6개 세션. 162개 응답 비교(종료 제외), 모든 세션 종료 코드 0 | 같은 기록 | 12/12 PASS |
 | 2026-12-22 | LRU·메모리·OOM | 30바이트 한도: GET 없이 user:1 제거·22바이트, GET 후 user:2 제거·24바이트. 한도 13 축소 시 13바이트·evicted 2, oversized overwrite OOM 및 기존 값 유지, 0 무제한에서 14바이트 성공 | 같은 기록 | 일치 |
 | 2026-12-22 | UTF-8·TTL·오류 | 한글 15바이트, 이모지 엔트리 추가 후 24바이트, 삭제 후 0. EXPIRE 5 직후 TTL 4·5.5초 후 nil/-2, 3.5초 대기 후 덮어쓴 값·재삽입 키 유지, TTL 재설정 26 관찰, 오류 후 정상 명령·빈 세션 복원 확인 | 같은 기록 | 일치 |
+| 2026-12-25 | AI 사전평가 기준 확인 | `git fetch origin` 및 main·학습자료 브랜치 별도 fetch, `git rev-parse`, `git diff --exit-code ed230c5 -- mini_redis tests` | 구현 `ed230c5`, 학습자료 `5b1b968` (원격 동일, Owner 승인), 원격 main `417f06f` | 구현·테스트 동일 |
+| 2026-12-25 | 자동 테스트 재실행 | Windows Python 3.14.6 `python -m unittest discover -s tests -v` → Ran 121 tests in 0.389s, OK, 종료 코드 0. T-CON-01~05 포함 | [사전평가 근거 색인](pre-assessment.md) | 121/121 PASS |
+| 2026-12-25 | 내부 자료구조 시연 명령 검증 | `python -m unittest -v tests.test_hashmap tests.test_dlinkedlist tests.test_minheap` → Ran 34 tests in 0.140s, OK | [시연 가이드](../peer-review.md#내부-자료구조-확인) | 34/34 PASS (전체 121개의 일부) |
+| 2026-12-25 | Python 3.8 환경·문법 | `python --version` → 3.14.6, `py -0p` → 3.14 계열 2개, `Get-Command python3.8,python38 -All` → 표시 없음. `ast.parse(..., feature_version=(3,8))`로 제품·테스트 23개 파일 확인 | T-CON-02 및 추가 문법 파싱 | 문법 PASS, 3.8 실제 실행 미검증 |
+| 2026-12-25 | CLI 문서 대조 | M1.3 콘솔 및 M2 로그 12세션(162응답)과 실습·시연 표 비교. KEYS 순서·TTL 경과 조건 반영. 기존 실행 예시 유지 | [M1.3 실측](../evidence/m1.3-windows-console.txt), [M2 실측](../evidence/m2-windows-learning-cli.txt) | 기존 증거와 일치 |
+| 2026-12-25 | main 병합 가능성 | `git rev-list --left-right --count origin/main...HEAD` → 0 / 5 (기준 5b1b968), `git merge-base --is-ancestor origin/main HEAD` → 0 | [RESUME](RESUME.md) | fast-forward 가능 (실제 병합 미실시) |
+| 2026-12-25 | 문서 링크 검사 | README·AGENTS·docs Markdown 12개 파일의 상대 경로 및 절 앵커 180개 확인 | 사전평가 문서 변경 | PASS (누락 0) |
+
+이번 실행은 에이전트 검증이며 Owner 직접 수행 기록은 없다. 공식 평가 실행도 미진행이다.
 
 ## 예정 (미실시)
 

@@ -26,7 +26,7 @@
 
 | ID | 요구 (요약) | 설계 대응 | 테스트 |
 | --- | --- | --- | --- |
-| F-11 | 키 기반 명령 실행 전 만료 확인, 만료 키는 삭제 후 없는 키로 처리 | `Store._expire_if_needed(key)` + D-04 | T-TTL-05~08 |
+| F-11 | 키 기반 명령 실행 전 만료 확인, 만료 키는 삭제 후 없는 키로 처리 | `Store._purge_expired(now)` 및 `_expire_if_needed(key, now)` (D-04) | T-TTL-05~08 |
 | F-12 | 출력 형식 `OK` / `(nil)` / `(integer) N` / `(error) ...` | `resp.py` 포매터 | T-CLI-01 |
 | F-13 | `SET key value` → `OK`, 성공 시 LRU 갱신 | `Store.set` | T-ST-01, T-LRU-02 |
 | F-14 | SET 덮어쓰기 시 기존 TTL 삭제 | `entry.expire_at = None` (힙 항목은 stale) | T-TTL-09 |
@@ -48,7 +48,7 @@
 | F-25 | `used_memory = Σ(len(utf8(key)) + len(utf8(value)))`, 자료구조 오버헤드 제외 | 엔트리별 `nbytes` 저장, 증감 갱신 | T-MEM-05~07 |
 | F-26 | maxmemory > 0이고 SET 후 초과하면 이하가 될 때까지 LRU부터 제거 | `Store._evict_until_fit()` (LRU 리스트 tail부터) | T-LRU-05~06 |
 | F-27 | 제거된 키는 `evicted_keys` 누적 | LRU 제거에서만 +1 (만료·DEL은 제외, D-08) | T-LRU-07 |
-| F-28 | 단일 엔트리(키+값)가 maxmemory 초과 → 저장 거부, OOM 에러 | SET 첫 단계에서 검사, 상태 무변경 (D-07) | T-LRU-08 |
+| F-28 | 단일 엔트리(키+값)가 maxmemory 초과 → 저장 거부, OOM 에러 | SET에서 만료 선행 정리 후 크기 검사, 살아 있는 기존 상태 보존 (D-07) | T-LRU-08, T-TTL-07 |
 
 ### TTL
 
@@ -63,7 +63,7 @@
 
 | ID | 요구 (요약) | 설계 대응 | 테스트 |
 | --- | --- | --- | --- |
-| F-33 | `mini-redis> ` 프롬프트 REPL, 파싱·실행·출력 반복 | `cli.repl(input, output)` | T-CLI-02 |
+| F-33 | `mini-redis> ` 프롬프트 REPL, 파싱·실행·출력 반복 | `cli.repl(store, stdin, stdout)` | T-CLI-02 |
 | F-34 | `exit` / `quit` 종료 | 대소문자 무시 | T-CLI-03 |
 | F-35 | 알 수 없는 명령: `(error) ERR unknown command '<cmd>'` | 입력 그대로 표시 (D-10) | T-ERR-01 |
 | F-36 | 인자 개수 오류: `(error) ERR wrong number of arguments for '<cmd>' command` | 명령명 대문자 표기 (D-10) | T-ERR-02 |
@@ -97,10 +97,10 @@
 
 | ID | 쟁점 | 선택 | 이유 |
 | --- | --- | --- | --- |
-| D-01 | C-02의 허용 범위 해석 (M1.1 Owner 보완) | **핵심 자료구조**(해시맵·연결 리스트·힙)는 `[None] * n` 고정 길이 `list`만 배열로 쓰고 `append/extend/insert/sort` 등 내장 증감·정렬 기능을 쓰지 않는다. `dict`·`set`·`frozenset`·`collections`·`heapq`·`bisect`·`shlex`·`functools`·`hash()`·`sorted()`로 핵심 기능을 대체하지 않는다(핵심 3개 모듈은 `typing`만 import). **출력·파싱용 단순 시퀀스**(예: `keys()` 결과 배열, 향후 토큰 목록)는 핵심 기능이 아니므로 `list` 사용을 허용한다. 테스트 코드는 비교 도구로 `sorted`·`set`·`random` 등을 쓸 수 있다. 명령 분기는 `if/elif` | 원문의 "내장 컬렉션으로 해시맵/캐시 대체 금지" 취지. 언어 내부(`__dict__`, kwargs)는 대상 아님 |
+| D-01 | C-02의 허용 범위 해석 (M1.1 Owner 보완) | **핵심 자료구조**(해시맵·연결 리스트·힙)는 `[None] * n` 고정 길이 `list`만 배열로 쓰고 `append/extend/insert/sort` 등 내장 증감·정렬 기능을 쓰지 않는다. `dict`·`set`·`frozenset`·`collections`·`heapq`·`bisect`·`shlex`·`functools`·`hash()`·`sorted()`로 핵심 기능을 대체하지 않는다(핵심 3개 모듈의 표준 라이브러리 import는 `typing`, 해시맵은 자체 `dlinkedlist`도 재사용). **출력·파싱용 단순 시퀀스**(예: `keys()` 결과 배열, 향후 토큰 목록)는 핵심 기능이 아니므로 `list` 사용을 허용한다. 테스트 코드는 비교 도구로 `sorted`·`set`·`random` 등을 쓸 수 있다. 명령 분기는 `if/elif` | 원문의 "내장 컬렉션으로 해시맵/캐시 대체 금지" 취지. 언어 내부(`__dict__`, kwargs)는 대상 아님 |
 | D-02 | 해시 함수 | FNV-1a 64-bit, 키를 UTF-8 바이트로 인코딩 후 계산, `& (capacity-1)`로 인덱스 (capacity는 2의 거듭제곱, 초기 8) | 직접 설계·설명 가능, 한글 키도 바이트 단위로 균일 처리, Python `hash()`의 실행마다 바뀌는 salt 회피 |
 | D-03 | 로드 팩터 경계 | 삽입으로 크기가 늘어난 **직후** `size/capacity > 0.75`이면 확장. 정확히 0.75는 확장하지 않음 (8칸에 6개 유지, 7개째에 16칸) | 원문 "초과" 문구 그대로 |
-| D-04 | 만료 정리 시점 | ① 키 기반 명령은 해당 키를 먼저 검사(lazy) ② **모든 명령 실행 전** 힙 top부터 만료된 항목을 정리(active sweep) | DBSIZE/KEYS/INFO의 키 수·used_memory가 만료 키를 포함하지 않도록. 비용은 만료된 항목 수에 비례 |
+| D-04 | 만료 정리 시점 | 유효한 Store 명령에서 ① 힙 top부터 기한이 지난 레코드를 정리 ② 키 기반 명령이면 해당 키의 만료도 검사. CLI에서 거부된 입력은 Store를 호출하지 않는다 | DBSIZE/KEYS/INFO에도 만료 정리를 반영한다. 비용은 기한이 지난 힙 레코드 수와 힙 연산 비용에 따라 달라진다 |
 | D-05 | TTL 남은 초 반올림 | `floor(expire_at - now)`, 최소 0 | 원문 예시(`EXPIRE 3` 직후 `TTL` → 2)와 일치 |
 | D-06 | 오래된 힙 항목 | 힙은 `(expire_at, key)`만 저장. pop한 항목은 해시맵의 현재 엔트리 `expire_at`과 **같을 때만** 유효, 아니면 버림(lazy deletion). 재EXPIRE·SET 덮어쓰기·DEL·재삽입 모두 같은 규칙으로 처리 | 원문 허용 전략. 힙 임의 삭제(O(n)) 불필요 |
 | D-07 | OOM 거부된 덮어쓰기 (M1.1 Owner 보완) | **살아 있는** 기존 엔트리의 값·TTL·LRU 위치·used_memory를 모두 보존한다. 명령 실행 전 이미 만료된 엔트리를 정리하는 것(D-04)은 별개로, OOM 여부와 관계없이 수행된다 | 실패한 명령은 살아 있는 상태를 바꾸지 않는 원칙 |

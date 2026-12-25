@@ -59,16 +59,17 @@ python -m unittest discover -s tests -v
 | 항목 | 상태 |
 | --- | --- |
 | M1.3 필수 기능 | 구현 완료. F-01~F-39 PASS, F-40 참고 예시 재현 PASS |
-| Windows 재검증 | 2026-12-22, Python 3.14.6에서 자동 테스트 121/121 PASS 및 실제 CLI 시나리오 확인 |
+| Windows 재검증 | 2026-12-25, Python 3.14.6에서 자동 테스트 121/121 PASS. 기존 2026-12-22 실제 CLI 12개 시나리오와 문서 대조 완료 |
 | START_GATE | PASS ([착수 근거](docs/mission/START.md)) |
 | FEATURE_GATE | PARTIAL — Python 3.8 인터프리터 실제 실행 미검증(3.8 문법 검사 PASS) |
 | Owner 직접 실습·학습·동료평가·제출 | 미진행 |
-| 문서 검토·push·main 병합 | Owner 검토 대기 |
+| AI 사전평가 준비 | [요구사항·학습 목표 점검 결과](docs/mission/pre-assessment.md), Owner 검토 대기. 평가 대상 브랜치·공식 평가 문항 미확인 |
 
 ## 설계 및 실행 근거
 
 | 문서 | 내용 |
 | --- | --- |
+| [AI 사전평가 근거 색인](docs/mission/pre-assessment.md) | 공식 학습 목표 4개 및 필수 기능·제약별 소스, 테스트, 실행 증거, 학습·시연 위치 |
 | [요구사항 대응표](docs/design/requirements.md) | 공식 요구사항(F), 제약(C), 보너스(B), 구현 설계 선택(D) |
 | [아키텍처](docs/design/architecture.md) | 모듈 구성과 세 자료구조의 책임·상태 동기화 |
 | [테스트 계획](docs/design/test-plan.md) | 요구사항별 테스트와 기존 실행 결과 |

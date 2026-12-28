@@ -1,11 +1,79 @@
-# RESUME — B5-1 Mini Redis / M2.4 동료평가 자동 시연 프로그램
+# RESUME — B5-1 Mini Redis / M2.5 시연 프로그램 화면 진행 개선
 
-- Updated: 2026-12-28 (KST)
-- Repo / Branch / Base: `hyun02063185-AX-beginner/Codyssey_B5-1` / `feature/b51-peer-demo` / `main` `9ec73222f2daab6c7179f5f21260e53493d50ad6` (PR #3 병합). 최종 HEAD는 `git log -1 --format=%H`로 확인한다.
+- Updated: 2026-12-29 (KST)
+- Repo / Branch / Base: `hyun02063185-AX-beginner/Codyssey_B5-1` / `feature/b51-demo-ux` / `main` `ce8ed0859d4991e814b1a1a75e03e0475a76cefb` (PR #4 병합). 최종 HEAD는 `git log -1 --format=%H`로 확인한다.
 - 구현 기준: `ed230c5072812ebf4dd8eb1bcaa95ed4bbd6cf6c` (M1.3). `mini_redis/`와 `tests/`는 이 커밋과 같다.
 - Notion 미션 카드 / 운영 표준: https://app.notion.com/p/3d462d4e038081219a0fc3358bbdf9f0 / v1.4 https://app.notion.com/p/42962d4e03808166a75fd2f5383b0d9e
-- Phase / Gate: **M2.4 원격 Push 완료 — Owner 검수 및 PR 결정 대기** (PR 미생성). M2.5는 미착수. AI 사전평가 2차 17/17 PASS 유지(재평가하지 않음, 남은 기회 1회). START_GATE = PASS. FEATURE_GATE = PARTIAL (C-01 Python 3.8 실제 실행 미검증). 스토리 게이트는 기존 상태 유지.
+- Phase / Gate: **M2.5 로컬 커밋 완료 — Owner 검수·Push 대기**. M2.4는 PR #4로 main에 병합되었다. AI 사전평가 2차 17/17 PASS 유지(재평가하지 않음, 남은 기회 1회). START_GATE = PASS. FEATURE_GATE = PARTIAL (C-01 Python 3.8 실제 실행 미검증). 스토리 게이트는 기존 상태 유지.
 - Environment: Windows 11 (10.0.26300) · Python 3.14.6
+
+## M2.5 작업 기록 (2026-12-29)
+
+### 기준과 커밋
+
+| 항목 | 값 |
+| --- | --- |
+| M2.4 | PR #4 병합 완료 (2026-12-28 15:09 UTC) |
+| 새 main 기준 | `ce8ed0859d4991e814b1a1a75e03e0475a76cefb` |
+| 작업 브랜치 | `feature/b51-demo-ux` (main에서 새로 생성, M2.4 브랜치는 재사용하지 않음) |
+| 구현 커밋 | `fa54543d30fd81295d2ddfc91b7664c5cd77e65c` — 화면 진행, 테스트, 안내서 |
+| 검토 반영 커밋 | `023613b818f9112056f7f5772d269d3daa42b749` — 테스트 보강, 중단·오류 뒤 화면 비우기 |
+| 문서 커밋 | 이 RESUME 갱신. SHA는 `git log -1 --format=%H`로 확인한다 |
+| Push | **OWNER_PENDING** — `git push origin feature/b51-demo-ux` |
+
+### 수정 파일
+
+- [scripts/demo.py](../../scripts/demo.py), [scripts/test_demo.py](../../scripts/test_demo.py), [시연 안내서](../peer-demo.md)(조작 방법), 이 문서
+- README는 실행 방법이 그대로여서 수정하지 않았다. `mini_redis/`, `tests/`, `docs/design/`, AI 평가 기록, 학습 가이드, 스토리 파일럿, My Tech Story 스킬도 변경 없음
+
+### 구현 판단
+
+| 항목 | 선택과 이유 |
+| --- | --- |
+| 결과 보존 | 출력을 화면 단위 글자로 기록(`pages`)하고, B와 Enter로 오갈 때는 기록만 다시 출력한다. 시연 함수는 앞으로만 진행하므로 탐색이 명령, 저장소, 시계에 닿지 않는다 |
+| 화면 경계 | 기존 Enter 위치를 그대로 쓰고 긴 화면만 더 나누었다. 80칸에서 안내를 포함해 24줄 이내이다. 메뉴별 8·10·11·10·11개 |
+| 전체 화면 수 | `menus`에 적어 두고 실제 개수와 같은지 테스트로 고정했다 |
+| 메뉴 4 | 읽는 시간이 TTL에 영향을 주지 않도록 두 명령 묶음을 이어서 실행하고, 그때 관찰한 값을 두 화면에 나누어 보여 준다 |
+| 콘솔 출력 | 콘솔에서는 화면마다 비우고 위에서부터 그린다. `--auto`와 파이프 출력은 이어서 쓴다 |
+| 교육 내용 | 명령, 결과, 설명 문장을 유지했다. 소제목의 `1/3` 같은 번호는 화면 번호와 겹쳐 뺐다 |
+
+### 검증 (Windows 11, Python 3.14.6)
+
+| 확인 | 결과 |
+| --- | --- |
+| `python -m unittest discover -s tests` | 121/121 PASS (이전과 동일). `git diff ed230c5 -- mini_redis tests` 차이 없음 |
+| `python -m unittest discover -s scripts` | 31/31 PASS (기존 19 + 추가 12). 기존 테스트 3개는 바뀐 안내 문구와 화면 수에 맞춰 입력만 조정. 파이프와 콘솔에서 모두 통과 |
+| `python scripts/demo.py --auto` | 5/5 메뉴 완료 |
+| 결과 보존 | 다섯 메뉴의 모든 화면에서 첫 화면까지 되돌아갔다가 와도 명령 횟수, LRU, 힙, 메모리, `evicted_keys`, 가상 시계, 화면 내용이 같음 |
+| 테스트의 검출력 | 복사본에 결함 13종(재실행, 시계 진행, 미리 실행 등)을 넣어 모두 실패하는 것을 확인 |
+| 실제 Windows 콘솔 (ConPTY 80x24, 에이전트 입력) | 31/31 — 다음·이전, 위치 표시, 메뉴, 종료, `ㅠ`·`ㅡ`·`ㅂ`, LRU·실제 시간 TTL 결과 보존, Ctrl-C(입력 중·만료 대기 중·메뉴) |
+
+### 독립 검토 (Codex GPT-6.2 Sol high, read-only)
+
+- 1차(`fa54543`): 상태 보존, 중복 실행, TTL, Python 3.8 호환 PASS. 지적 5건 중 3건 반영 — 명령 실행 시점·횟수 테스트, 시연 중 예외가 정상으로 보이는 테스트, 중단·오류 뒤 화면 비우기.
+- 재확인(`023613b`): **PASS**. 나머지 2건을 반영하지 않은 판단도 타당하다고 확인했다.
+- 미반영 1 (**알려진 제한**): 제품 `repl()`이 응답을 낸 직후 다음 줄을 읽는 극히 짧은 순간의 Ctrl-C는 사라질 수 있다. M2.4부터 있던 동작이며, 고치려면 보호 영역인 `mini_redis/`를 바꿔야 한다. 다시 누르면 된다.
+- 미반영 2: 메뉴로 나간 뒤 기록이 메모리에 남지만 볼 방법이 없고, 다음 메뉴를 시작할 때 비워진다.
+
+### 미검증
+
+- **Mac 실행**, Python 3.8 실제 실행 (문법 검사만 통과)
+- 사람이 직접 진행한 시연, 한글 입력기 조합 중의 키 입력(콘솔에 `ㅠ`, `ㅡ`, `ㅂ` 글자를 보내는 것까지만 확인), 큰 글씨·프로젝터 화면
+
+### 다음 Owner 작업
+
+1. `python scripts/demo.py`를 직접 실행하여 화면 진행과 이전 이동 검수
+2. Push — `git push origin feature/b51-demo-ux` (**OWNER_PENDING**), 이후 PR·병합 결정
+3. 교육장 Mac에서 `python3 scripts/demo.py --auto`와 화면 이동 확인
+4. [학습 가이드](../learning-guide.md) → [직접 실습](../hands-on-guide.md) → 자기 설명 → 동료평가 후 [기록란](../peer-review.md#8-동료평가-기록) 작성
+5. Python 3.8 실제 실행 별도 검증
+6. Notion 미션 카드에 M2.5 상태 반영 (에이전트는 수정하지 않음)
+
+- WORK_LEVEL: L2 · LEAD_AGENT: Claude Opus 5.6 · REVIEW_AGENT: Codex GPT-6.2 Sol high · REUSED_BASELINE: `ce8ed08`, 구현 `ed230c5` · USAGE: Codex 세션 기록 합계 971,798 토큰(입력 962,402 중 캐시 906,216, 출력 9,396), Claude 미측정 · TOKEN_WASTE_OBSERVED: none
+
+---
+
+아래는 이전 단계의 기록이며 상태 문구는 작성 당시 기준이다. M2.4 브랜치는 이후 PR #4로 main에 병합되었다.
 
 ## 0. M2.4 작업 기록 (2026-12-28)
 

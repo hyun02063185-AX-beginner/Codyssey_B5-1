@@ -5,6 +5,9 @@
 
 명령 결과는 mini_redis의 실제 REPL이 만든 출력이다. 내부 구조는 저장소의 상태를
 읽기만 하며, 관찰을 위해 Store 명령을 실행하지 않는다.
+
+시연 함수는 앞으로만 진행하면서 출력을 화면 단위로 기록한다. 이전 화면으로 돌아가는
+것은 기록한 글자를 다시 보여 주는 일이므로 명령, 저장소, 시계에 영향이 없다.
 """
 
 import argparse
@@ -214,22 +217,27 @@ def record_lines(path, heading, *words):
 # ---------------------------------------------------------------- 시연
 
 class Demo:
-    """메뉴, 화면 출력, 다섯 가지 시연."""
+    """메뉴, 화면 기록과 탐색, 다섯 가지 시연."""
 
     def __init__(self, auto=False):
         self.auto = auto
-        self.color = (sys.stdout.isatty() and "NO_COLOR" not in os.environ
-                      and os.environ.get("TERM") != "dumb")
-        if self.color and os.name == "nt":
-            os.system("")  # 이전 Windows 콘솔에서 색 표시를 켠다.
+        self.ansi = sys.stdout.isatty() and os.environ.get("TERM") != "dumb"
+        self.color = self.ansi and "NO_COLOR" not in os.environ
+        if self.ansi and os.name == "nt":
+            os.system("")  # 이전 Windows 콘솔에서 색과 화면 지우기를 켠다.
+        # (이름, 시연 함수, 전체 화면 수, 스토리 장면, 장면 설명). 화면 수는 시연 함수의
+        # 화면 경계 개수와 같아야 하며 test_screen_numbers가 확인한다.
         self.menus = (
-            ("기본 데이터 저장·조회·삭제 및 오류 처리", self.basic, ("S01", "S02", "S12"), ""),
-            ("해시맵·충돌·버킷 확장", self.hashing, ("S03", "S04", "S05"), ""),
-            ("메모리 제한과 LRU", self.lru, ("S06", "S07", "S08"), ""),
-            ("TTL과 최소 힙", self.ttl, ("S09", "S10", "S11"), ""),
-            ("심화 학습 — LFU·성능 병목·메모리 오버헤드", self.advanced, ("S07", "S08", "S14"),
+            ("기본 데이터 저장·조회·삭제 및 오류 처리", self.basic, 8, ("S01", "S02", "S12"), ""),
+            ("해시맵·충돌·버킷 확장", self.hashing, 10, ("S03", "S04", "S05"), ""),
+            ("메모리 제한과 LRU", self.lru, 11, ("S06", "S07", "S08"), ""),
+            ("TTL과 최소 힙", self.ttl, 10, ("S09", "S10", "S11"), ""),
+            ("심화 학습 — LFU·성능 병목·메모리 오버헤드", self.advanced, 11,
+             ("S07", "S08", "S14"),
              "심화 주제를 직접 다루는 장면은 없다. 아래는 설명의 출발점이 되는 장면이다."),
         )
+        self.begin("", 0)
+        self.page = None  # 화면을 만들고 있지 않다.
 
     # ---- 출력
 
@@ -241,26 +249,34 @@ class Demo:
     def paint(self, code, text):
         return "\033[%sm%s\033[0m" % (code, text) if self.color else text
 
+    def put(self, text=""):
+        """화면을 만드는 중이면 기록하고, 아니면 바로 출력한다."""
+        if self.page is None:
+            print(text)
+        else:
+            self.page.append(text)
+
     def say(self, *paragraphs):
         for text in paragraphs:
-            print("\n".join(wrap(text, self.width)))
+            self.put("\n".join(wrap(text, self.width)))
 
     def label(self, text, code="36"):
-        print()
+        self.put()
         for line in wrap(text, self.width):
-            print(self.paint(code, line))
+            self.put(self.paint(code, line))
+
+    def rule(self):
+        return "=" * min(self.width, 72)
 
     def title(self, text):
-        rule = "=" * min(self.width, 72)
-        print("\n" + rule)
+        self.put("\n" + self.rule())
         for line in wrap(text, self.width):
-            print(self.paint("1", line))
-        print(rule)
+            self.put(self.paint("1", line))
+        self.put(self.rule())
 
     def step(self, text):
-        print()
-        for line in wrap("--- " + text, self.width):
-            print(self.paint("1", line))
+        """이 화면부터 쓸 소제목을 정한다."""
+        self.heading = text
 
     def table(self, header, rows):
         """폭에 맞으면 표로, 좁으면 '제목: 값' 묶음으로 출력한다."""
@@ -273,64 +289,131 @@ class Demo:
             return
         for number, row in enumerate([header] + rows):
             cells = [cell + " " * (size - cell_width(cell)) for cell, size in zip(row, widths)]
-            print(" | ".join(cells).rstrip())
+            self.put(" | ".join(cells).rstrip())
             if number == 0:
-                print("-+-".join("-" * size for size in widths))
+                self.put("-+-".join("-" * size for size in widths))
 
     def summary(self, *lines):
+        """마지막 화면. 앞 화면을 끝내고 새 화면에 정리한다."""
+        self.pause()
+        self.step("정리")
         self.label("[핵심 결과]", "33")
         self.say(*("- " + line for line in lines))
 
-    # ---- 입력
+    # ---- 화면 기록과 탐색
 
-    def ask(self, prompt, *choices):
-        """Enter("") 또는 choices 중 하나를 받는다. m은 메뉴, q는 종료이다."""
-        if self.auto:
-            return ""
-        while True:
+    def begin(self, name, total):
+        """새 화면 묶음(메뉴 하나)을 시작한다."""
+        self.name, self.total, self.heading = name, total, ""
+        self.pages = []  # 이미 보여 준 화면의 글자. 탐색은 여기서만 읽는다.
+        self.page = []  # 만들고 있는 화면의 줄. None이면 put()이 바로 출력한다.
+
+    def clear(self):
+        """콘솔이면 화면을 비운다. 자동 점검과 파이프 출력은 이어서 쓴다."""
+        if self.ansi and not self.auto:
+            print("\033[2J\033[H", end="")
+        else:
             print()
-            answer = read_line(prompt)
+
+    def show(self, position):
+        self.clear()
+        print(self.pages[position], flush=True)
+
+    def finish_page(self):
+        """만들던 화면에 위치와 소제목을 붙여 기록한다."""
+        body, self.page = self.page, []
+        if body and not body[0]:
+            del body[0]  # 소제목 바로 아래의 빈 줄
+        where = "화면 %d / %d · " % (len(self.pages) + 1, self.total) if self.total > 1 else ""
+        for line in wrap(where + self.name, self.width):
+            self.put(self.paint("1", line))
+        self.put(self.rule())
+        if self.heading:
+            for line in wrap(self.heading, self.width):
+                self.put(self.paint("1", line))
+        self.pages.append("\n".join(self.page + body))
+        self.page = None
+
+    def guide(self, position, enter):
+        """화면 아래에 항상 보이는 위치와 조작 안내."""
+        parts = []
+        if self.total > 1:
+            past = " (지난 화면)" if position < len(self.pages) - 1 else ""
+            parts.append("화면 %d/%d%s" % (position + 1, self.total, past))
+        parts.append("[Enter] " + enter)
+        if position > 0:
+            parts.append("[B] 이전")
+        return "   ".join(parts + ["[M] 메뉴", "[Q] 종료"]) + " :"
+
+    def pause(self, enter="다음", *choices):
+        """만든 화면을 보여 주고, 시연을 계속할 때 입력("" 또는 choices)을 돌려준다.
+
+        b와 Enter로 지난 화면을 오가는 동안에는 이 함수 안에 머물며 기록만 다시
+        출력한다. 가장 최근 화면에서 Enter를 눌러야 다음 명령이 실행된다.
+        """
+        self.finish_page()
+        latest = position = len(self.pages) - 1
+        self.show(position)
+        while not self.auto:
+            print()
+            lines = wrap(self.guide(position, enter if position == latest else "다음"),
+                         self.width)
+            print("".join(line + "\n" for line in lines[:-1]), end="")
+            answer = read_line(lines[-1] + " ")
             # 한글 입력 상태에서 같은 자판을 누른 경우도 받는다.
             if answer in ("m", "ㅡ"):
                 raise BackToMenu
             if answer in ("q", "ㅂ"):
                 raise QuitDemo
-            if answer == "" or answer in choices:
+            if answer in ("b", "ㅠ"):
+                if position == 0:
+                    self.say("첫 화면이다. 이전 화면이 없다.")
+                else:
+                    position -= 1
+                    self.show(position)
+            elif position < latest and answer == "":
+                position += 1
+                self.show(position)
+            elif position == latest and (answer == "" or answer in choices):
+                self.page = []
                 return answer
-            self.say("Enter, m, q 중에서 입력한다." if not choices
-                     else "안내에 있는 키를 입력한다.")
-
-    def pause(self, what="계속"):
-        self.ask("[Enter] %s   [m] 메뉴   [q] 종료 : " % what)
+            else:
+                self.say("Enter, b, m, q 중에서 입력한다." if position < latest or not choices
+                         else "안내에 있는 키를 입력한다.")
+        self.page = []
+        return ""
 
     # ---- 명령 실행
 
     def preview(self, commands):
         self.label("[실행할 명령]", "1")
         for command in commands:
-            print("  " + command)
-        self.pause("실행")
+            self.put("  " + command)
+        self.pause("명령 실행")
 
-    def show_replies(self, label, commands, replies):
+    def show_replies(self, label, commands, replies, split=0):
+        """명령과 응답을 보여 준다. split이 있으면 그 개수 뒤에서 화면을 나눈다."""
         self.label(label, "32")
-        for command, reply in zip(commands, replies):
-            print(self.paint("1", PROMPT + command))
+        for number, (command, reply) in enumerate(zip(commands, replies)):
+            if split and number == split:
+                self.pause()
+                self.label(label + " 이어서", "32")
+            self.put(self.paint("1", PROMPT + command))
             if reply:
-                print(reply)
+                self.put(reply)
 
-    def process(self, *commands):
+    def process(self, *commands, split=0):
         """명령을 보여 준 뒤 새 Mini Redis 프로세스에서 실행한다."""
         self.preview(commands)
         replies = run_in_process(commands)
-        self.show_replies(REPL_PROCESS, commands, replies)
+        self.show_replies(REPL_PROCESS, commands, replies, split)
         return replies
 
-    def commands(self, store, *commands, preview=True):
+    def commands(self, store, *commands, split=0):
         """명령을 보여 준 뒤 관찰 중인 저장소의 REPL에서 실행한다."""
-        if preview:
-            self.preview(commands)
+        self.preview(commands)
         replies = [run_in_store(store, command) for command in commands]
-        self.show_replies(REPL_STORE, commands, replies)
+        self.show_replies(REPL_STORE, commands, replies, split)
         return replies
 
     def show_lru(self, store):
@@ -338,8 +421,7 @@ class Demo:
             store.used_memory, "%dB" % store.maxmemory if store.maxmemory else "0 (무제한)",
             store.evicted_keys))
 
-    def show_heap(self, store):
-        rows = heap_rows(store)
+    def show_heap(self, rows):
         if rows:
             self.table(("힙 위치", "키", "기한", "상태"), rows)
         else:
@@ -354,19 +436,19 @@ class Demo:
     def basic(self):
         self.say("목적: 키로 값을 저장하고 찾는 기본 동작과, 잘못된 입력에도 프로그램이 "
                  "멈추지 않는 것을 확인한다.")
-        self.step("1/3 저장·조회·삭제")
+        self.step("저장·조회·삭제")
         replies = self.process(
             "DBSIZE", 'SET item "hello world"', "GET item", "EXISTS item",
             "SET 이름 김철수", "GET 이름", "KEYS", "DBSIZE", "DEL item", "GET item",
-            "DBSIZE", "quit")
-        self.label("[상태 변화] 위 응답에서 비교")
+            "DBSIZE", "quit", split=7)
+        self.label("[상태 변화] 저장 전후와 삭제 뒤 비교")
         self.table(("시점", "DBSIZE", "GET item"), (
             ("시작", replies[0], "-"),
             ("키 2개 저장 뒤", replies[7], replies[2]),
             ("item 삭제 뒤", replies[10], replies[9])))
         self.pause()
 
-        self.step("2/3 잘못된 입력")
+        self.step("잘못된 입력")
         commands = ("HELLO", "GET", "CONFIG SET maxmemory abc", 'SET broken "oops',
                     "SET ok yes", "GET ok", "quit")
         replies = self.process(*commands)
@@ -376,7 +458,7 @@ class Demo:
                  % (len(errors), replies[5]))
         self.pause()
 
-        self.step("3/3 종료한 뒤 다시 실행")
+        self.step("종료한 뒤 다시 실행")
         replies = self.process("GET ok", "DBSIZE", "quit")
         self.summary(
             "SET으로 저장한 값을 GET으로 찾고, DEL 뒤에는 (nil)이 나온다.",
@@ -389,7 +471,7 @@ class Demo:
         self.say("목적: 키 전체를 차례로 뒤지지 않고 저장 위치를 계산하는 방법과, 위치가 "
                  "겹치거나 자리가 부족할 때의 처리를 확인한다.")
         store = Store()
-        self.step("1/3 같은 키는 같은 위치로 계산된다")
+        self.step("같은 키는 같은 위치로 계산된다")
         self.commands(store, "SET user:1 Alice", "GET user:1")
         hashed = []
 
@@ -410,17 +492,19 @@ class Demo:
         self.say(*bucket_lines(store._map))
         self.pause()
 
-        self.step("2/3 다른 키가 같은 버킷에 모이면 — 충돌과 체이닝")
+        self.step("다른 키가 같은 버킷에 모이면 — 충돌과 체이닝")
         self.commands(store, "SET user:3 Charlie", "SET 이름 김철수", "GET user:3", "GET 이름")
         self.label(INSIDE)
         self.table(("키", "버킷"), [(key, store._map._bucket_index(key))
                                   for key in stored_keys(store)])
-        self.say("", *bucket_lines(store._map))
+        self.pause()
+        self.label(INSIDE)
+        self.say(*bucket_lines(store._map))
         self.say("같은 버킷의 키는 <->로 이어진 체인에 따로 남는다. 찾을 때는 체인에서 키 문자열을 "
                  "비교하므로 두 값이 섞이지 않는다.")
         self.pause()
 
-        self.step("3/3 버킷이 늘어나는 순간")
+        self.step("버킷이 늘어나는 순간")
         self.commands(store, "SET user:2 Bob", "SET user:4 Dan", "SET user:5 Eve")
         self.label(INSIDE + " 7번째 키를 넣기 전")
         before = [(key, store._map._bucket_index(key)) for key in stored_keys(store)]
@@ -430,7 +514,8 @@ class Demo:
         self.label(INSIDE + " 7번째 키를 넣은 뒤")
         new = (store._map.size(), store._map.capacity(), store._map.load_factor())
         self.say("키 %d개 / 버킷 %d개 = 적재율 %.4g" % new, *bucket_lines(store._map))
-        print()
+        self.pause()
+        self.label("[상태 변화] 확장 전후의 버킷 번호")
         self.table(("키", "버킷 %d개일 때" % old[1], "버킷 %d개일 때" % new[1]),
                    [(key, index, store._map._bucket_index(key)) for key, index in before])
         self.summary(
@@ -465,20 +550,20 @@ class Demo:
                  "어떻게 바꾸는지 비교한다.",
                  "크기는 키와 값의 UTF-8 바이트 합이다. 관찰에는 GET을 쓰지 않으므로 순서가 "
                  "바뀌지 않는다.")
-        self.step("1/4 A — user:1을 조회하지 않은 경우 (새 저장소)")
+        self.step("A — user:1을 조회하지 않은 경우 (새 저장소)")
         _, row_a = self.lru_case(False)
         self.pause()
-        self.step("2/4 B — user:1을 조회한 경우 (새 저장소)")
+        self.step("B — user:1을 조회한 경우 (새 저장소)")
         store, row_b = self.lru_case(True)
         self.pause()
-        self.step("3/4 A와 B 비교")
+        self.step("A와 B 비교")
         self.table(("GET user:1", "제거된 키", "남은 키", "사용량", "evicted_keys"),
                    (row_a, row_b))
         self.say("달라진 것은 GET 한 번이다. 조회한 키는 리스트의 맨 앞(최근)으로 옮겨져 제거 "
                  "대상에서 멀어진다.")
         self.pause()
 
-        self.step("4/4 한도 축소와 OOM (B의 저장소에서 계속)")
+        self.step("한도 축소와 OOM (B의 저장소에서 계속)")
         before = stored_keys(store)
         self.commands(store, "CONFIG SET maxmemory 13", "INFO memory")
         self.label(INSIDE)
@@ -501,7 +586,7 @@ class Demo:
     # ---- 메뉴 4
 
     def wait_until(self, clock, sleep, deadline):
-        """기한이 지날 때까지 기다린다."""
+        """기한이 지날 때까지 기다린다. 남은 시간은 기록하지 않고 바로 출력한다."""
         if clock() >= deadline:
             self.say("설명하는 동안 기한이 이미 지났다.")
         while clock() < deadline:
@@ -512,9 +597,12 @@ class Demo:
     def ttl(self):
         self.say("목적: 만료 시간이 지난 값이 사라지는 과정과, 최소 힙이 가장 이른 기한을 "
                  "먼저 찾는 방법을 확인한다.")
-        virtual = self.auto or self.ask(
-            "[Enter] 실제 시간(약 3초 대기)   [v] 가상 시계(대기 없음)   [m] 메뉴 : ",
-            "v", "ㅍ") != ""
+        self.step("시계 선택")
+        self.say("", "만료를 기다릴 시계를 고른다.",
+                 "- Enter: 실제 시간. 약 3초를 기다린다.",
+                 "- V: 가상 시계. 기다리지 않고 시각만 앞으로 돌린다.")
+        answer = self.pause("실제 시간   [V] 가상 시계", "v", "ㅍ")
+        virtual = self.auto or answer != ""
         if virtual:
             clock = VirtualClock()
             sleep = clock.sleep
@@ -525,39 +613,46 @@ class Demo:
             self.label("[실제 시간] 컴퓨터의 시계로 만료를 기다린다.", "31")
         store = Store(clock=clock)
 
-        self.step("1/3 만료 시간 설정과 오래된 레코드")
+        self.step("만료 시간 설정과 오래된 레코드")
         first = ("SET temp x", "EXPIRE temp 3", "SET keep old", "EXPIRE keep 2")
         second = ("SET keep new", "TTL keep", "TTL temp")
         self.preview(first + second)
-        self.commands(store, *first, preview=False)
+        # 화면을 읽는 동안에도 실제 시간은 흐른다. 결과가 달라지지 않도록 모두 이어서
+        # 실행하고, 그때 관찰한 값을 두 화면에 나누어 보여 준다.
+        first_replies = [run_in_store(store, command) for command in first]
+        first_heap = heap_rows(store)
+        second_replies = [run_in_store(store, command) for command in second]
+        second_heap = heap_rows(store)
+        self.show_replies(REPL_STORE, first, first_replies)
         self.label(INSIDE + " EXPIRE 두 번 뒤")
-        self.show_heap(store)
-        self.commands(store, *second, preview=False)
+        self.show_heap(first_heap)
+        self.say("", "나중에 넣은 keep의 기한이 더 이르므로 루트로 올라갔다.")
+        self.pause()
+        self.show_replies(REPL_STORE, second, second_replies)
         self.label(INSIDE + " SET keep new 뒤")
-        self.show_heap(store)
-        self.say("", "나중에 넣은 keep의 기한이 더 이르므로 루트로 올라갔다.",
-                 "TTL temp는 남은 시간을 초 단위로 내린 값이다.",
+        self.show_heap(second_heap)
+        self.say("TTL temp는 남은 시간을 초 단위로 내린 값이다.",
                  "SET으로 덮어쓰면 keep의 만료 시간은 없어진다(TTL -1). 힙의 중간에서 찾아 지우지 "
                  "않고 오래된 레코드로 남겨 둔다.")
         self.pause("만료 기다리기")
 
-        self.step("2/3 기한이 지난 뒤")
+        self.step("기한이 지난 뒤")
         self.wait_until(clock, sleep, store._map.get("temp").expire_at)
         self.label(INSIDE + " 기한은 지났고 아직 명령은 없음")
         before = stored_keys(store)
         self.say("해시맵의 키: " + ", ".join(before))
-        self.show_heap(store)
+        self.show_heap(heap_rows(store))
         self.say("", "저절로 지워지지 않는다. 다음 명령이 실행될 때 정리한다.")
         self.commands(store, "GET temp", "TTL temp", "GET keep", "INFO memory")
         self.label(INSIDE + " 명령을 실행한 뒤")
         expired = ", ".join(gone(before, stored_keys(store)))
         self.say("해시맵의 키: " + ", ".join(stored_keys(store)))
-        self.show_heap(store)
+        self.show_heap(heap_rows(store))
         self.say("", "루트부터 꺼내어 Entry의 만료 시각과 같으면 키를 지우고, 다르면 오래된 "
                  "레코드로 보고 버린다. 사라진 키: %s" % expired)
         self.pause()
 
-        self.step("3/3 만료 삭제와 LRU 제거의 차이 (새 저장소)")
+        self.step("만료 삭제와 LRU 제거의 차이 (새 저장소)")
         other = Store(clock=clock)
         self.commands(other, "CONFIG SET maxmemory 4", "SET a 1", "SET b 1")
         before = stored_keys(other)
@@ -579,10 +674,10 @@ class Demo:
         self.say("목적: 구현한 LRU와 공식 메모리 계산을 바꾼다면 무엇이 달라지는지 설명한다.",
                  "LFU, 샤딩, 다른 메모리 모델은 이 제품에 구현하지 않았다. 직접 실행한 결과와 "
                  "2026-12-25에 저장한 기록을 구분해서 본다.")
-        self.step("1/3 LRU와 LFU — 많이 쓴 키가 지워질 수 있다")
+        self.step("LRU와 LFU — 많이 쓴 키가 지워질 수 있다")
         store = Store()
         self.commands(store, "CONFIG SET maxmemory 6", "SET a 1", "SET b 1", "SET c 1",
-                      "GET a", "GET a", "GET a", "GET b", "GET c")
+                      "GET a", "GET a", "GET a", "GET b", "GET c", split=4)
         self.label(INSIDE + " 한도에 도달한 상태")
         self.show_lru(store)
         before = stored_keys(store)
@@ -591,15 +686,17 @@ class Demo:
         self.show_lru(store)
         self.say("가장 많이 조회한 a의 순서가 가장 오래되어, 이번에 제거된 키는 %s이다."
                  % ", ".join(gone(before, stored_keys(store))))
+        self.pause()
         self.show_record(POLICY, "이력 1:")
         self.say("", "LRU는 마지막에 쓴 순서를, LFU는 쓴 횟수를 본다. LFU로 바꾸려면 같은 횟수의 "
                  "키를 묶는 빈도 버킷이 필요하다.")
         self.pause()
 
-        self.step("2/3 키가 10만 개일 때의 병목")
+        self.step("키가 10만 개일 때의 병목")
         self.say("시연 중에는 다시 측정하지 않는다. 시간은 컴퓨터와 실행마다 달라진다.")
         self.show_record(BENCH, "## 1.")
         self.show_record(BENCH, "## 2.", "p50", "98305번째")
+        self.pause()
         self.show_record(BENCH, "## 6.", "만료 ")
         self.show_record(BENCH, "## 7.")
         self.say("", "평균 GET 시간은 키 수에 비해 조금만 늘었다. 느려지는 순간은 버킷을 확장한 SET "
@@ -607,12 +704,13 @@ class Demo:
                  "GIL 때문에 빨라지지 않았고, 프로세스로 나눈 경우에는 빨라졌다.")
         self.pause()
 
-        self.step("3/3 used_memory에 보이지 않는 메모리")
+        self.step("used_memory에 보이지 않는 메모리")
         store = Store()
         self.commands(store, "SET session x", "INFO memory", "EXPIRE session 3600",
                       "EXPIRE session 3500", "EXPIRE session 3400", "INFO memory")
+        self.pause()
         self.label(INSIDE)
-        self.show_heap(store)
+        self.show_heap(heap_rows(store))
         self.say("힙 레코드가 %d개로 늘었지만 used_memory는 %dB 그대로이다."
                  % (store._heap.size(), store.used_memory))
         self.show_record(BENCH, "## 9.", "n=100000 TTL=없음  used_memory=  3100000 (키당")
@@ -626,7 +724,7 @@ class Demo:
     # ---- 진행
 
     def intro(self):
-        self.title("B5-1 Mini Redis 동료평가 시연")
+        self.begin("B5-1 Mini Redis 동료평가 시연", 1)
         self.say("Mini Redis는 값을 메모리에 저장하고 키로 빠르게 찾아오는 명령줄 프로그램이다. "
                  "해시맵, 이중 연결 리스트, 최소 힙을 직접 구현하고 하나의 저장소로 연결했다.")
         self.label("[환경]")
@@ -644,6 +742,7 @@ class Demo:
                  "[학습 실험] 제품의 자료구조만 따로 실행한 결과",
                  "[저장된 기록] 전에 측정해 둔 결과")
         self.pause("메뉴로")
+        self.page = None
 
     def story(self, scenes, note):
         self.label("[관련 미션 스토리 장면]", "33")
@@ -656,21 +755,27 @@ class Demo:
 
     def run_menu(self, index):
         """메뉴 하나를 실행한다. 정상적으로 끝나면 True이다."""
-        name, action, scenes, note = self.menus[index]
-        self.title("%d. %s" % (index + 1, name))
+        name, action, total, scenes, note = self.menus[index]
+        self.begin("%d. %s" % (index + 1, name), total)
         try:
             action()
             self.story(scenes, note)
             self.pause("메뉴로")
+            self.page = None
+            self.clear()
             return True
         except BackToMenu:
+            self.page = None
+            self.clear()
             self.say("메뉴로 돌아간다.")
         except KeyboardInterrupt:
+            self.page = None
             print()
             self.say("중단했다. 메뉴로 돌아간다.")
         except QuitDemo:
             raise
         except Exception as error:  # 한 시연의 실패로 전체 시연을 끝내지 않는다.
+            self.page = None
             self.label("[시연 오류] %s: %s" % (type(error).__name__, error), "31")
             self.say("이 시연의 결과는 사용하지 않는다. 메뉴로 돌아간다.")
         return False
@@ -681,7 +786,9 @@ class Demo:
         for number, menu in enumerate(self.menus, 1):
             self.say("%d. %s" % (number, menu[0]))
         self.say("%d. 종료" % (len(self.menus) + 1),
-                 "", "시연 중에는 Enter로 진행하고 m으로 메뉴에 돌아온다. Ctrl-C도 메뉴로 돌아온다.")
+                 "", "시연 중에는 Enter로 다음 화면, B로 이전 화면을 본다. 이전 화면은 기록을 다시 "
+                 "보여 줄 뿐 명령을 다시 실행하지 않는다.",
+                 "M이나 Ctrl-C는 메뉴로, Q는 종료이다.")
         return read_line("번호를 선택한다: ")
 
     def run(self):
@@ -696,7 +803,8 @@ class Demo:
             try:
                 self.intro()
             except BackToMenu:
-                pass
+                self.page = None
+            self.clear()
             while True:
                 choice = self.choose()
                 if choice in ("6", "q", "ㅂ"):
@@ -706,6 +814,7 @@ class Demo:
                 else:
                     self.say("1부터 6까지의 번호를 입력한다.")
         except (QuitDemo, KeyboardInterrupt):
+            self.page = None
             print()
         self.say("시연을 종료한다. 저장한 데이터는 메모리에만 있었으므로 남는 파일이 없다.")
         return 0

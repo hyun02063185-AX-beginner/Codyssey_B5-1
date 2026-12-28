@@ -770,12 +770,13 @@ class Demo:
             self.say("메뉴로 돌아간다.")
         except KeyboardInterrupt:
             self.page = None
-            print()
+            self.clear()
             self.say("중단했다. 메뉴로 돌아간다.")
         except QuitDemo:
             raise
         except Exception as error:  # 한 시연의 실패로 전체 시연을 끝내지 않는다.
             self.page = None
+            self.clear()
             self.label("[시연 오류] %s: %s" % (type(error).__name__, error), "31")
             self.say("이 시연의 결과는 사용하지 않는다. 메뉴로 돌아간다.")
         return False

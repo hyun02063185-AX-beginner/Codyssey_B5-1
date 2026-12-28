@@ -51,7 +51,9 @@ def perform(script, columns, auto, screen):
 
 def menu(number, *first, **options):
     """첫 화면을 넘기고 메뉴 하나를 끝까지 진행한 뒤 종료한다."""
-    return play("", str(number), *(first + ("",) * 30 + ("6",)), **options)[1]
+    screen = play("", str(number), *(first + ("",) * 30 + ("6",)), **options)[1]
+    assert "[시연 오류]" not in screen, screen[-1500:]
+    return screen
 
 
 class Tour:
@@ -63,6 +65,7 @@ class Tour:
     def __init__(self, number, first="", browse=False, on_input=None):
         self.total = demo.Demo().menus[number - 1][2]
         self.calls, self.stores, self.visits = [], [], []
+        self.executed = []  # 화면이 나온 순간까지 실행한 명령 수
         self.changed = []  # 탐색으로 상태가 바뀐 화면. 항상 비어 있어야 한다.
         self.number, self.first, self.browse = number, first, browse
         self.on_input = on_input
@@ -88,6 +91,8 @@ class Tour:
                 patch.object(demo, "run_in_store", count_store), \
                 patch.object(demo, "run_in_process", count_process):
             self.code, self.screen = perform(self.script(), 80, False, self.output)
+        # 시연 중 예외는 메뉴 복귀로 처리되어 종료 코드에 나타나지 않는다.
+        assert "[시연 오류]" not in self.screen, self.screen[-1500:]
 
     def state(self):
         """실행 횟수와 모든 저장소의 LRU, 해시맵, 힙, 메모리, 가상 시계."""
@@ -97,6 +102,11 @@ class Tour:
              None if self.on_input else getattr(store._clock, "now", None))
             for store in self.stores]
 
+    def commands(self):
+        """지금까지 실행한 명령. 새 프로세스에 한꺼번에 넣은 명령도 하나씩 센다."""
+        return [command for _, commands, _ in self.calls
+                for command in ([commands] if isinstance(commands, str) else commands)]
+
     def look(self):
         """방금 나온 출력에서 (화면 번호, 내용)을 기록한다."""
         if self.on_input:
@@ -104,6 +114,7 @@ class Tour:
         text = self.output.getvalue()
         new, self.read = text[self.read:], len(text)
         found = re.search(r"화면 (\d+) / %d · .*?(?=\n\n화면 \d+/)" % self.total, new, re.S)
+        self.executed.append(len(self.commands()))
         self.visits.append((int(found.group(1)), found.group(0)) if found else None)
 
     def script(self):
@@ -320,6 +331,19 @@ class NavigationTests(unittest.TestCase):
                     pages[visit[0] - 1].add(visit[1])
                 self.assertEqual([len(page) for page in pages], [1] * browsed.total)
 
+    def test_listed_commands_run_once_after_enter(self):
+        """[실행할 명령]에 적힌 명령만, 그 화면에서 Enter를 누른 뒤 한 번씩 실행한다."""
+        for number, first in ((1, ""), (2, ""), (3, ""), (4, "v"), (5, "")):
+            with self.subTest(menu=number):
+                tour, listed = Tour(number, first), []
+                for (_, text), executed in zip(tour.visits, tour.executed):
+                    self.assertEqual(executed, len(listed), text)
+                    if "[실행할 명령]" in text:
+                        block = text.split("[실행할 명령]\n")[1]
+                        listed += [line[2:] for line in block.splitlines()]
+                self.assertTrue(listed)
+                self.assertEqual(tour.commands(), listed)
+
     def ttl_tour(self, seconds):
         """실제 시간 시연을 하되, 입력마다 seconds초가 걸리는 시계로 바꾼다."""
         clock, slept = demo.VirtualClock(), []
@@ -389,6 +413,18 @@ class NavigationTests(unittest.TestCase):
                         self.assertTrue(text.startswith("화면 %d / %d · " % (page, menu_[2])))
                         self.assertLessEqual(text.rstrip("\n").count("\n") + 1, 24)
 
+    def test_console_is_cleared_after_interrupt_and_error(self):
+        """중단하거나 실패해도 지난 화면 아래에 메뉴가 이어 붙지 않는다."""
+        with patch.dict(os.environ, {"TERM": "xterm"}), patch.object(demo.os, "system"):
+            _, stopped = play("", "3", "", "b", KeyboardInterrupt, "6", screen=Console())
+            with patch.object(demo, "run_in_store", side_effect=RuntimeError("고장")):
+                _, failed = play("", "3", "", "6", screen=Console())
+        for screen, message in ((stopped, "중단했다."), (failed, "[시연 오류]")):
+            last = screen.split("\033[2J\033[H")[-1]
+            self.assertIn(message, last)
+            self.assertIn("시연 메뉴", last)
+            self.assertNotIn("화면 1", last)
+
     def test_narrow_console(self):
         """좁은 창에서 이전 화면을 오가도 안내를 포함한 모든 줄이 폭 안에 있다."""
         for columns in (40, 48):
@@ -397,6 +433,7 @@ class NavigationTests(unittest.TestCase):
                     first = "v" if number == 4 else ""
                     screen = play("", str(number), first, *["", "b", "b", "", ""] * 12, "q",
                                   columns=columns)[1]
+                    self.assertNotIn("[시연 오류]", screen)
                     self.assertIn("[Enter] 메뉴로", screen)
                     for line in screen.splitlines():
                         if not line.startswith("(error)"):

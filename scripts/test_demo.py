@@ -41,7 +41,7 @@ def play(*answers, columns=80, auto=False):
 
 def menu(number, *first, **options):
     """첫 화면을 넘기고 메뉴 하나를 끝까지 진행한 뒤 종료한다."""
-    return play("", str(number), *(first + ("",) * 30), **options)[1]
+    return play("", str(number), *(first + ("",) * 30 + ("6",)), **options)[1]
 
 
 class ObservationTests(unittest.TestCase):

@@ -31,7 +31,7 @@
 | 확인 | 결과 |
 | --- | --- |
 | `python -m unittest discover -s tests -v` | 121/121 PASS |
-| `python -m unittest discover -s scripts -v` | 19/19 PASS (실제 3초 대기 포함, 약 4초) |
+| `python -m unittest discover -s scripts -v` | 19/19 PASS (실제 3초 대기 포함, 약 4~5초). 콘솔에서만 나던 테스트 실패 1건을 Owner가 발견하여 `menu()` 헬퍼를 수정했고, 콘솔과 파이프에서 모두 재확인 |
 | 실제 Windows 콘솔 (에이전트 입력) | 한글, 실제 시간 TTL, Ctrl-C 복귀·종료 확인. 이 과정에서 찾은 Ctrl-C 결함 1건 수정 |
 | 문서 상대 링크·절 앵커 | Markdown 16개, 링크 414개, 누락 0 |
 

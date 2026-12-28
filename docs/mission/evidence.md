@@ -43,6 +43,7 @@
 | 2026-12-28 | M2.4 자동 점검 화면 | `python scripts/demo.py --auto` → 5개 중 5개 메뉴 완료. **TTL은 가상 시계** | [demo-auto-windows.txt](../evidence/m2.4/demo-auto-windows.txt) | 완료 |
 | 2026-12-28 | M2.4 실제 콘솔 확인 | 에이전트가 숨은 Windows 콘솔과 ConPTY에 키를 입력. 한글 입출력, 메뉴 4 실제 시간 전체 진행, 프롬프트·만료 대기 중 Ctrl-C → 메뉴, 메뉴에서 Ctrl-C → 종료 코드 0. Ctrl-C 흐름 5회 반복. 처음에는 종료 때 Traceback이 나와 `read_line`에서 수정함 | 임시 스크립트로 실행, 로그는 저장소에 없음 | 일치 |
 | 2026-12-28 | M2.4 회귀 | `python -m unittest discover -s tests -v` → 121개 OK. `git diff --exit-code ed230c5 -- mini_redis tests` → 0 | 작업 브랜치 `feature/b51-peer-demo` | 121/121 PASS, 제품·기존 테스트 변경 없음 |
+| 2026-12-28 | M2.4 시연 테스트 수정 | Owner가 Windows 콘솔에서 `test_ttl_virtual_time_is_labelled` 실패를 발견. 앞의 19/19는 stdin이 콘솔이 아닌 실행이라 `read_line()`의 EOF 대기를 거치지 않았다. ConPTY에서 실패를 재현한 뒤 테스트 헬퍼 `menu()`가 `6`으로 종료하게 수정. `demo.py`는 변경 없음 | [test_demo.py](../../scripts/test_demo.py) | 콘솔·파이프 모두 시연 19/19, 제품 121/121, `--auto` 5/5 |
 
 2026-12-14~28의 실행은 모두 에이전트 검증이며 Owner 직접 수행 기록은 없다. AI 사전평가 1·2차 결과는 Owner가 전달했고, 3차 평가는 하지 않았다.
 

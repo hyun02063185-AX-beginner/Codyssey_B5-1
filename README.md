@@ -38,10 +38,17 @@ mini-redis> quit
 
 `quit` 또는 `exit`로 종료하면 메모리에 저장된 데이터가 사라진다. 다시 실행하면 빈 저장소에서 시작한다.
 
-자동 테스트 실행 명령은 다음과 같다.
+동료평가 자동 시연은 다음 명령으로 시작한다([시연 안내서](docs/peer-demo.md)).
+
+```powershell
+python scripts/demo.py
+```
+
+자동 테스트 실행 명령은 다음과 같다. 두 번째 명령은 시연 프로그램의 테스트이다.
 
 ```powershell
 python -m unittest discover -s tests -v
+python -m unittest discover -s scripts -v
 ```
 
 ## 학습 순서
@@ -51,7 +58,8 @@ python -m unittest discover -s tests -v
 | 1 | [학습 가이드](docs/learning-guide.md) | 실제 명령이 세 자료구조를 연결하여 실행되는 원리와 관련 코드 이해 |
 | 2 | [직접 실습 가이드](docs/hands-on-guide.md) | CLI 명령을 직접 입력하고 예상 결과와 비교, 메모리·LRU·TTL 검증 |
 | 3 | [심화 학습 자료](docs/advanced-topics.md) | LRU와 LFU 비교, 10만 개 데이터의 병목, 실제 메모리 오버헤드. 구현 범위 밖의 설계는 가상 확장으로 표시 |
-| 4 | [동료평가 시연 가이드](docs/peer-review.md) | 실행 결과와 핵심 코드로 구현 원리를 설명, 질문에 답변 |
+| 4 | [동료평가 시연 안내서](docs/peer-demo.md) | 자동 시연 프로그램으로 동작·내부 구조를 보여 주고 원리를 설명 |
+| 5 | [상세 시연 가이드](docs/peer-review.md) | 명령을 직접 입력하는 시연, 핵심 코드 설명, 질문에 답변 |
 
 각 단계는 앞 단계에서 이해한 개념을 실제 동작으로 확인하고 자신의 말로 설명하는 과정이다.
 
@@ -61,6 +69,7 @@ python -m unittest discover -s tests -v
 | --- | --- |
 | M1.3 필수 기능 | 구현 완료. F-01~F-39 PASS, F-40 참고 예시 재현 PASS |
 | Windows 재검증 | 2026-12-25, Python 3.14.6에서 자동 테스트 121/121 PASS. 기존 2026-12-22 실제 CLI 12개 시나리오와 문서 대조 완료 |
+| 자동 시연 프로그램 | Windows 검증 완료(2026-12-28). Mac·Python 3.8 실제 실행 미검증 |
 | START_GATE | PASS ([착수 근거](docs/mission/START.md)) |
 | FEATURE_GATE | PARTIAL — Python 3.8 인터프리터 실제 실행 미검증(3.8 문법 검사 PASS) |
 | 학습 준비 | 완료 — 학습·실습·심화·시연 자료와 실행 로그 연결 (에이전트 작성·검증) |

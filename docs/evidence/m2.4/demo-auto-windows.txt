@@ -1,0 +1,701 @@
+
+========================================================================
+B5-1 Mini Redis 동료평가 시연
+========================================================================
+Mini Redis는 값을 메모리에 저장하고 키로 빠르게 찾아오는 명령줄 프로그램이다.
+해시맵, 이중 연결 리스트, 최소 힙을 직접 구현하고 하나의 저장소로 연결했다.
+
+[환경]
+Windows 11 / Python 3.14.6 / 표준 라이브러리만 사용
+
+[프로그램 구조]
+명령 입력 -> cli.py -> parser.py -> commands.py -> store.py -> resp.py -> 출력
+store.py가 쓰는 구조            | 맡은 일
+--------------------------------+-----------------------------
+해시맵 hashmap.py               | 키로 값을 찾는다
+이중 연결 리스트 dlinkedlist.py | 사용한 순서를 기억한다
+최소 힙 minheap.py              | 가장 이른 만료 시각을 찾는다
+
+[화면 표시]
+[실제 REPL] 제품이 명령을 처리한 출력
+[내부 관찰] 같은 저장소의 구조를 읽기만 한 그림
+[학습 실험] 제품의 자료구조만 따로 실행한 결과
+[저장된 기록] 전에 측정해 둔 결과
+
+========================================================================
+1. 기본 데이터 저장·조회·삭제 및 오류 처리
+========================================================================
+목적: 키로 값을 저장하고 찾는 기본 동작과, 잘못된 입력에도 프로그램이 멈추지
+않는 것을 확인한다.
+
+--- 1/3 저장·조회·삭제
+
+[실행할 명령]
+  DBSIZE
+  SET item "hello world"
+  GET item
+  EXISTS item
+  SET 이름 김철수
+  GET 이름
+  KEYS
+  DBSIZE
+  DEL item
+  GET item
+  DBSIZE
+  quit
+
+[실제 REPL · python -m mini_redis 새 프로세스]
+mini-redis> DBSIZE
+(integer) 0
+mini-redis> SET item "hello world"
+OK
+mini-redis> GET item
+"hello world"
+mini-redis> EXISTS item
+(integer) 1
+mini-redis> SET 이름 김철수
+OK
+mini-redis> GET 이름
+"김철수"
+mini-redis> KEYS
+1. "이름"
+2. "item"
+mini-redis> DBSIZE
+(integer) 2
+mini-redis> DEL item
+(integer) 1
+mini-redis> GET item
+(nil)
+mini-redis> DBSIZE
+(integer) 1
+mini-redis> quit
+
+[상태 변화] 위 응답에서 비교
+시점           | DBSIZE      | GET item
+---------------+-------------+--------------
+시작           | (integer) 0 | -
+키 2개 저장 뒤 | (integer) 2 | "hello world"
+item 삭제 뒤   | (integer) 1 | (nil)
+
+--- 2/3 잘못된 입력
+
+[실행할 명령]
+  HELLO
+  GET
+  CONFIG SET maxmemory abc
+  SET broken "oops
+  SET ok yes
+  GET ok
+  quit
+
+[실제 REPL · python -m mini_redis 새 프로세스]
+mini-redis> HELLO
+(error) ERR unknown command 'HELLO'
+mini-redis> GET
+(error) ERR wrong number of arguments for 'GET' command
+mini-redis> CONFIG SET maxmemory abc
+(error) ERR value is not an integer or out of range
+mini-redis> SET broken "oops
+(error) ERR unbalanced quotes in request
+mini-redis> SET ok yes
+OK
+mini-redis> GET ok
+"yes"
+mini-redis> quit
+
+[상태 변화] 위 응답에서 비교
+오류 응답 4개 뒤에도 같은 프로세스에서 GET ok가 "yes"를 돌려주었다.
+
+--- 3/3 종료한 뒤 다시 실행
+
+[실행할 명령]
+  GET ok
+  DBSIZE
+  quit
+
+[실제 REPL · python -m mini_redis 새 프로세스]
+mini-redis> GET ok
+(nil)
+mini-redis> DBSIZE
+(integer) 0
+mini-redis> quit
+
+[핵심 결과]
+- SET으로 저장한 값을 GET으로 찾고, DEL 뒤에는 (nil)이 나온다.
+- 명령 이름, 인자 개수, 정수, 따옴표 오류를 구분해 알리고 다음 명령을 받는다.
+- 새 프로세스의 GET ok는 (nil)이다. 데이터는 실행 중인 메모리에만 있다.
+
+[관련 미션 스토리 장면]
+S01. 명령으로 값을 기억하는 저장소
+S02. 입력 한 줄이 저장 명령이 되기까지
+S12. 삭제와 조회 명령으로 일관성 확인하기
+장면 번호는 로컬 파일럿 기준이며 공개 주소는 아직 없다.
+
+========================================================================
+2. 해시맵·충돌·버킷 확장
+========================================================================
+목적: 키 전체를 차례로 뒤지지 않고 저장 위치를 계산하는 방법과, 위치가 겹치거나
+자리가 부족할 때의 처리를 확인한다.
+
+--- 1/3 같은 키는 같은 위치로 계산된다
+
+[실행할 명령]
+  SET user:1 Alice
+  GET user:1
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> SET user:1 Alice
+OK
+mini-redis> GET user:1
+"Alice"
+
+[학습 실험 · 제품의 HashMap만 따로 사용]
+저장(put)과 조회(get)를 한 번씩 하면서 해시 함수가 돌려준 값을 기록했다.
+동작     | FNV-1a 해시값      | 해시값 & 7
+---------+--------------------+-----------
+저장 put | 0xf7fd9aaa75081ceb | 버킷 3
+조회 get | 0xf7fd9aaa75081ceb | 버킷 3
+
+[내부 관찰 · 읽기 전용]
+버킷  3: user:1
+빈 버킷: 0 1 2 4 5 6 7
+
+--- 2/3 다른 키가 같은 버킷에 모이면 — 충돌과 체이닝
+
+[실행할 명령]
+  SET user:3 Charlie
+  SET 이름 김철수
+  GET user:3
+  GET 이름
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> SET user:3 Charlie
+OK
+mini-redis> SET 이름 김철수
+OK
+mini-redis> GET user:3
+"Charlie"
+mini-redis> GET 이름
+"김철수"
+
+[내부 관찰 · 읽기 전용]
+키     | 버킷
+-------+-----
+user:3 | 1
+이름   | 1
+user:1 | 3
+
+버킷  1: user:3 <-> 이름
+버킷  3: user:1
+빈 버킷: 0 2 4 5 6 7
+같은 버킷의 키는 <->로 이어진 체인에 따로 남는다. 찾을 때는 체인에서 키
+문자열을 비교하므로 두 값이 섞이지 않는다.
+
+--- 3/3 버킷이 늘어나는 순간
+
+[실행할 명령]
+  SET user:2 Bob
+  SET user:4 Dan
+  SET user:5 Eve
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> SET user:2 Bob
+OK
+mini-redis> SET user:4 Dan
+OK
+mini-redis> SET user:5 Eve
+OK
+
+[내부 관찰 · 읽기 전용] 7번째 키를 넣기 전
+키 6개 / 버킷 8개 = 적재율 0.75
+버킷  1: user:3 <-> 이름
+버킷  3: user:1
+버킷  4: user:4
+버킷  6: user:2
+버킷  7: user:5
+빈 버킷: 0 2 5
+
+[실행할 명령]
+  SET user:6 Fay
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> SET user:6 Fay
+OK
+
+[내부 관찰 · 읽기 전용] 7번째 키를 넣은 뒤
+키 7개 / 버킷 16개 = 적재율 0.4375
+버킷  1: user:3
+버킷  4: user:4
+버킷  7: user:5
+버킷  9: 이름
+버킷 10: user:6
+버킷 11: user:1
+버킷 14: user:2
+빈 버킷: 0 2 3 5 6 8 12 13 15
+
+키     | 버킷 8개일 때 | 버킷 16개일 때
+-------+---------------+---------------
+user:3 | 1             | 1
+이름   | 1             | 9
+user:1 | 3             | 11
+user:4 | 4             | 4
+user:2 | 6             | 14
+user:5 | 7             | 7
+
+[핵심 결과]
+- 같은 키는 항상 같은 해시값이 되므로 저장한 버킷에서 바로 찾는다.
+- 충돌한 키는 덮어쓰지 않고 같은 버킷의 체인에 이어서 보관한다.
+- 적재율이 0.75를 넘으면 버킷을 8개에서 16개로 늘리고 모든 키의 위치를 다시
+  계산한다. 체인이 길어지는 것을 막기 위해서이다.
+
+[관련 미션 스토리 장면]
+S03. 키를 버킷 위치로 바꾸는 해시맵
+S04. 충돌한 키를 연결해서 보관하기
+S05. 버킷 배열이 커지는 조건
+장면 번호는 로컬 파일럿 기준이며 공개 주소는 아직 없다.
+
+========================================================================
+3. 메모리 제한과 LRU
+========================================================================
+목적: 메모리 한도를 넘었을 때 어떤 키가 제거되는지, 조회 한 번이 그 결과를
+어떻게 바꾸는지 비교한다.
+크기는 키와 값의 UTF-8 바이트 합이다. 관찰에는 GET을 쓰지 않으므로 순서가
+바뀌지 않는다.
+
+--- 1/4 A — user:1을 조회하지 않은 경우 (새 저장소)
+
+[실행할 명령]
+  CONFIG SET maxmemory 30
+  SET user:1 Alice
+  SET user:2 Bob
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> CONFIG SET maxmemory 30
+OK
+mini-redis> SET user:1 Alice
+OK
+mini-redis> SET user:2 Bob
+OK
+
+[내부 관찰 · 읽기 전용] 세 번째 키를 넣기 전
+최근 | user:2(9B) <-> user:1(11B) | 오래됨
+used_memory 20B / maxmemory 30B / evicted_keys 0
+
+[실행할 명령]
+  SET user:3 Charlie
+  INFO memory
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> SET user:3 Charlie
+OK
+mini-redis> INFO memory
+used_memory:22
+maxmemory:30
+evicted_keys:1
+
+[내부 관찰 · 읽기 전용] 세 번째 키를 넣은 뒤
+최근 | user:3(13B) <-> user:2(9B) | 오래됨
+used_memory 22B / maxmemory 30B / evicted_keys 1
+20 + 13 = 33B로 한도 30B를 넘었다. 제거된 키(가장 오래 쓰지 않음): user:1
+
+--- 2/4 B — user:1을 조회한 경우 (새 저장소)
+
+[실행할 명령]
+  CONFIG SET maxmemory 30
+  SET user:1 Alice
+  SET user:2 Bob
+  GET user:1
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> CONFIG SET maxmemory 30
+OK
+mini-redis> SET user:1 Alice
+OK
+mini-redis> SET user:2 Bob
+OK
+mini-redis> GET user:1
+"Alice"
+
+[내부 관찰 · 읽기 전용] 세 번째 키를 넣기 전
+최근 | user:1(11B) <-> user:2(9B) | 오래됨
+used_memory 20B / maxmemory 30B / evicted_keys 0
+
+[실행할 명령]
+  SET user:3 Charlie
+  INFO memory
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> SET user:3 Charlie
+OK
+mini-redis> INFO memory
+used_memory:24
+maxmemory:30
+evicted_keys:1
+
+[내부 관찰 · 읽기 전용] 세 번째 키를 넣은 뒤
+최근 | user:3(13B) <-> user:1(11B) | 오래됨
+used_memory 24B / maxmemory 30B / evicted_keys 1
+20 + 13 = 33B로 한도 30B를 넘었다. 제거된 키(가장 오래 쓰지 않음): user:2
+
+--- 3/4 A와 B 비교
+GET user:1 | 제거된 키 | 남은 키        | 사용량 | evicted_keys
+-----------+-----------+----------------+--------+-------------
+안 함      | user:1    | user:3, user:2 | 22B    | 1
+함         | user:2    | user:3, user:1 | 24B    | 1
+달라진 것은 GET 한 번이다. 조회한 키는 리스트의 맨 앞(최근)으로 옮겨져 제거
+대상에서 멀어진다.
+
+--- 4/4 한도 축소와 OOM (B의 저장소에서 계속)
+
+[실행할 명령]
+  CONFIG SET maxmemory 13
+  INFO memory
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> CONFIG SET maxmemory 13
+OK
+mini-redis> INFO memory
+used_memory:13
+maxmemory:13
+evicted_keys:2
+
+[내부 관찰 · 읽기 전용]
+최근 | user:3(13B) | 오래됨
+used_memory 13B / maxmemory 13B / evicted_keys 2
+한도를 낮추자 바로 제거된 키: user:1. 즉시 제거는 공식 요구가 아닌 설계
+선택(D-11)이다.
+
+[실행할 명령]
+  SET user:3 12345678
+  GET user:3
+  INFO memory
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> SET user:3 12345678
+(error) OOM command not allowed when used_memory > 'maxmemory'
+mini-redis> GET user:3
+"Charlie"
+mini-redis> INFO memory
+used_memory:13
+maxmemory:13
+evicted_keys:2
+
+[내부 관찰 · 읽기 전용]
+최근 | user:3(13B) | 오래됨
+used_memory 13B / maxmemory 13B / evicted_keys 2
+새 엔트리 하나가 14B로 한도 13B보다 크다. 다른 키를 지워도 넣을 수 없으므로
+거부하고 기존 값 "Charlie"를 지킨다.
+
+[핵심 결과]
+- 한도를 넘으면 가장 오래 사용하지 않은 키부터 제거한다(LRU).
+- GET 유무에 따라 제거 대상이 user:1 / user:2로, 사용량이 22B / 24B로 달라졌다.
+- 해시맵으로 찾은 Entry가 LRU 노드를 가리키므로, 리스트를 뒤지지 않고 노드를
+  옮긴다.
+- 엔트리 하나가 한도보다 크면 제거가 아니라 OOM 오류이다.
+
+[관련 미션 스토리 장면]
+S06. 사용 순서를 기억하는 이중 연결 리스트
+S07. 저장 용량이 얼마나 남았을까
+S08. 한도 초과와 LRU 제거
+장면 번호는 로컬 파일럿 기준이며 공개 주소는 아직 없다.
+
+========================================================================
+4. TTL과 최소 힙
+========================================================================
+목적: 만료 시간이 지난 값이 사라지는 과정과, 최소 힙이 가장 이른 기한을 먼저
+찾는 방법을 확인한다.
+
+[가상 시계] 실제로 기다리지 않고 시각만 앞으로 돌린다. 실제 시간 측정이 아니다.
+
+--- 1/3 만료 시간 설정과 오래된 레코드
+
+[실행할 명령]
+  SET temp x
+  EXPIRE temp 3
+  SET keep old
+  EXPIRE keep 2
+  SET keep new
+  TTL keep
+  TTL temp
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> SET temp x
+OK
+mini-redis> EXPIRE temp 3
+(integer) 1
+mini-redis> SET keep old
+OK
+mini-redis> EXPIRE keep 2
+(integer) 1
+
+[내부 관찰 · 읽기 전용] EXPIRE 두 번 뒤
+힙 위치  | 키   | 기한       | 상태
+---------+------+------------+------------
+0 (루트) | keep | 2.0초 남음 | 현재 레코드
+1        | temp | 3.0초 남음 | 현재 레코드
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> SET keep new
+OK
+mini-redis> TTL keep
+(integer) -1
+mini-redis> TTL temp
+(integer) 3
+
+[내부 관찰 · 읽기 전용] SET keep new 뒤
+힙 위치  | 키   | 기한       | 상태
+---------+------+------------+--------------
+0 (루트) | keep | 2.0초 남음 | 오래된 레코드
+1        | temp | 3.0초 남음 | 현재 레코드
+
+나중에 넣은 keep의 기한이 더 이르므로 루트로 올라갔다.
+TTL temp는 남은 시간을 초 단위로 내린 값이다.
+SET으로 덮어쓰면 keep의 만료 시간은 없어진다(TTL -1). 힙의 중간에서 찾아 지우지
+않고 오래된 레코드로 남겨 둔다.
+
+--- 2/3 기한이 지난 뒤
+  기한까지 3.0초
+  기한까지 2.0초
+  기한까지 1.0초
+
+[내부 관찰 · 읽기 전용] 기한은 지났고 아직 명령은 없음
+해시맵의 키: keep, temp
+힙 위치  | 키   | 기한       | 상태
+---------+------+------------+--------------
+0 (루트) | keep | 1.0초 지남 | 오래된 레코드
+1        | temp | 0.0초 지남 | 현재 레코드
+
+저절로 지워지지 않는다. 다음 명령이 실행될 때 정리한다.
+
+[실행할 명령]
+  GET temp
+  TTL temp
+  GET keep
+  INFO memory
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> GET temp
+(nil)
+mini-redis> TTL temp
+(integer) -2
+mini-redis> GET keep
+"new"
+mini-redis> INFO memory
+used_memory:7
+maxmemory:0
+evicted_keys:0
+
+[내부 관찰 · 읽기 전용] 명령을 실행한 뒤
+해시맵의 키: keep
+힙이 비어 있다.
+
+루트부터 꺼내어 Entry의 만료 시각과 같으면 키를 지우고, 다르면 오래된 레코드로
+보고 버린다. 사라진 키: temp
+
+--- 3/3 만료 삭제와 LRU 제거의 차이 (새 저장소)
+
+[실행할 명령]
+  CONFIG SET maxmemory 4
+  SET a 1
+  SET b 1
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> CONFIG SET maxmemory 4
+OK
+mini-redis> SET a 1
+OK
+mini-redis> SET b 1
+OK
+
+[실행할 명령]
+  SET c 1
+  INFO memory
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> SET c 1
+OK
+mini-redis> INFO memory
+used_memory:4
+maxmemory:4
+evicted_keys:1
+
+[비교] 앞의 만료와 방금의 LRU 제거
+구분      | 사라진 이유 | 사라진 키 | evicted_keys
+----------+-------------+-----------+-------------
+만료 삭제 | 기한이 지남 | temp      | 0
+LRU 제거  | 한도를 넘음 | a         | 1
+
+[핵심 결과]
+- 힙의 루트가 가장 이른 기한이므로, 루트가 기한 전이면 나머지는 볼 필요가 없다.
+- 덮어쓴 값은 이전 기한이 지나도 남는다.
+- 만료 삭제는 evicted_keys에 세지 않는다. 메모리 한도로 제거한 키만 센다.
+- 이번 시연에 사용한 시계: 가상 시계.
+
+[관련 미션 스토리 장면]
+S09. 값에 만료 시각 붙이기
+S10. 가장 이른 시각은 최소 힙의 루트에 있다
+S11. 오래된 만료 알림과 실제 만료 처리
+장면 번호는 로컬 파일럿 기준이며 공개 주소는 아직 없다.
+
+========================================================================
+5. 심화 학습 — LFU·성능 병목·메모리 오버헤드
+========================================================================
+목적: 구현한 LRU와 공식 메모리 계산을 바꾼다면 무엇이 달라지는지 설명한다.
+LFU, 샤딩, 다른 메모리 모델은 이 제품에 구현하지 않았다. 직접 실행한 결과와
+2026-12-25에 저장한 기록을 구분해서 본다.
+
+--- 1/3 LRU와 LFU — 많이 쓴 키가 지워질 수 있다
+
+[실행할 명령]
+  CONFIG SET maxmemory 6
+  SET a 1
+  SET b 1
+  SET c 1
+  GET a
+  GET a
+  GET a
+  GET b
+  GET c
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> CONFIG SET maxmemory 6
+OK
+mini-redis> SET a 1
+OK
+mini-redis> SET b 1
+OK
+mini-redis> SET c 1
+OK
+mini-redis> GET a
+"1"
+mini-redis> GET a
+"1"
+mini-redis> GET a
+"1"
+mini-redis> GET b
+"1"
+mini-redis> GET c
+"1"
+
+[내부 관찰 · 읽기 전용] 한도에 도달한 상태
+최근 | c(2B) <-> b(2B) <-> a(2B) | 오래됨
+used_memory 6B / maxmemory 6B / evicted_keys 0
+
+[실행할 명령]
+  SET d 1
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> SET d 1
+OK
+
+[내부 관찰 · 읽기 전용]
+최근 | d(2B) <-> c(2B) <-> b(2B) | 오래됨
+used_memory 6B / maxmemory 6B / evicted_keys 1
+가장 많이 조회한 a의 순서가 가장 오래되어, 이번에 제거된 키는 a이다.
+
+[저장된 기록 · 지금 측정하지 않음] docs/evidence/m2.2/policy-results.txt
+이력 1: a를 많이 썼지만 최근에는 b, c를 썼다
+  이력: SET a 1, SET b 1, SET c 1, GET a, GET a, GET a, GET b, GET c  ->  SET d
+  1
+  마지막 SET 직전 LRU 순서(최근->오래됨): c b a
+  마지막 SET 직전 LFU 버킷: 빈도 2=[c b], 빈도 4=[a]
+  LRU 제거: a   남은 키: b c d
+  LFU 제거: b   남은 키: a c d
+
+LRU는 마지막에 쓴 순서를, LFU는 쓴 횟수를 본다. LFU로 바꾸려면 같은 횟수의 키를
+묶는 빈도 버킷이 필요하다.
+
+--- 2/3 키가 10만 개일 때의 병목
+시연 중에는 다시 측정하지 않는다. 시간은 컴퓨터와 실행마다 달라진다.
+
+[저장된 기록 · 지금 측정하지 않음] docs/evidence/m2.2/bench-results.txt
+## 1. 명령별 1회 평균 시간 (us, 3회 반복의 중앙값)
+    키 개수 | SET 새 키 | GET 있는 키 | GET 없는 키 | SET 덮어쓰기 | EXPIRE |
+    DEL
+    1000 |  15.69 |   3.93 |   3.18 |   4.85 |   4.84 |   7.41
+   10000 |  14.70 |   4.60 |   3.05 |   4.82 |   5.15 |   8.53
+  100000 |  22.20 |   4.92 |   3.01 |   4.67 |   9.33 |   8.86
+
+[저장된 기록 · 지금 측정하지 않음] docs/evidence/m2.2/bench-results.txt
+## 2. SET 한 번의 지연 분포와 버킷 확장 (100000개 삽입, 1회 실행)
+p50=7.70us  p99=17.10us  max=655.51ms
+   98305번째  131072 -> 262144    655.51 ms  (GC  264.37 ms)
+
+[저장된 기록 · 지금 측정하지 않음] docs/evidence/m2.2/bench-results.txt
+## 6. TTL 힙: 한꺼번에 만료 / 오래된(stale) 레코드
+  만료   1000개      10.73 ms  (남은 키 0)
+  만료  10000개     114.78 ms  (남은 키 0)
+  만료 100000개    1251.75 ms  (남은 키 0)
+
+[저장된 기록 · 지금 측정하지 않음] docs/evidence/m2.2/bench-results.txt
+## 7. 나누어 처리하기 (키 30000개 SET+GET, 작업자마다 독립 Store, 3회 중앙값)
+GIL 사용: True
+작업자 1  스레드 0.77 s | 프로세스 전체 0.86 s (시작·종료 포함), 가장 느린
+작업자 0.64 s
+작업자 2  스레드 0.75 s | 프로세스 전체 0.53 s (시작·종료 포함), 가장 느린
+작업자 0.31 s
+작업자 4  스레드 0.80 s | 프로세스 전체 0.39 s (시작·종료 포함), 가장 느린
+작업자 0.17 s
+
+평균 GET 시간은 키 수에 비해 조금만 늘었다. 느려지는 순간은 버킷을 확장한 SET
+하나, 한꺼번에 만료된 키를 정리하는 명령 하나이다. 이 측정에서 스레드는 GIL
+때문에 빨라지지 않았고, 프로세스로 나눈 경우에는 빨라졌다.
+
+--- 3/3 used_memory에 보이지 않는 메모리
+
+[실행할 명령]
+  SET session x
+  INFO memory
+  EXPIRE session 3600
+  EXPIRE session 3500
+  EXPIRE session 3400
+  INFO memory
+
+[실제 REPL · 이 화면의 저장소]
+mini-redis> SET session x
+OK
+mini-redis> INFO memory
+used_memory:8
+maxmemory:0
+evicted_keys:0
+mini-redis> EXPIRE session 3600
+(integer) 1
+mini-redis> EXPIRE session 3500
+(integer) 1
+mini-redis> EXPIRE session 3400
+(integer) 1
+mini-redis> INFO memory
+used_memory:8
+maxmemory:0
+evicted_keys:0
+
+[내부 관찰 · 읽기 전용]
+힙 위치  | 키      | 기한          | 상태
+---------+---------+---------------+--------------
+0 (루트) | session | 3400.0초 남음 | 현재 레코드
+1        | session | 3600.0초 남음 | 오래된 레코드
+2        | session | 3500.0초 남음 | 오래된 레코드
+힙 레코드가 3개로 늘었지만 used_memory는 8B 그대로이다.
+
+[저장된 기록 · 지금 측정하지 않음] docs/evidence/m2.2/bench-results.txt
+## 9. 논리적 크기와 실제 메모리 (바이트, 조건마다 새 프로세스)
+n=100000 TTL=없음  used_memory=  3100000 (키당 31.0)  Python 할당: GC 전
+66168352, GC 뒤  53082784 (키당  530.8 = 17.1배)
+
+[핵심 결과]
+- LRU와 LFU는 기준이 달라 같은 사용 이력에서도 다른 키를 제거한다.
+- 평균이 빨라도 확장과 대량 만료처럼 한 명령에 일이 몰리는 순간이 병목이 된다.
+- 공식 used_memory는 키와 값의 바이트만 센다. Python 객체와 노드의 실제
+  메모리는 더 크다.
+- 자세한 설명은 docs/advanced-topics.md에 있다.
+
+[관련 미션 스토리 장면]
+심화 주제를 직접 다루는 장면은 없다. 아래는 설명의 출발점이 되는 장면이다.
+S07. 저장 용량이 얼마나 남았을까
+S08. 한도 초과와 LRU 제거
+S14. 명령 하나가 세 자료구조를 만나는 곳
+장면 번호는 로컬 파일럿 기준이며 공개 주소는 아직 없다.
+
+========================================================================
+자동 점검: 5개 중 5개 메뉴 완료 (가상 시계)
+========================================================================

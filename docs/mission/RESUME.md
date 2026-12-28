@@ -1,13 +1,60 @@
-# RESUME — B5-1 Mini Redis / M2.3 AI 평가 완료·학습 준비 마감
+# RESUME — B5-1 Mini Redis / M2.4 동료평가 자동 시연 프로그램
 
-- Updated: 2026-12-25 (KST)
-- Repo / Branch / Base: `hyun02063185-AX-beginner/Codyssey_B5-1` / `docs/b51-learning-ready` / `main` `68b8e8aa262f64f5b24329c215065c86fbca2b23` (PR #2 병합). 최종 HEAD는 `git log -1 --format=%H`로 확인한다.
+- Updated: 2026-12-28 (KST)
+- Repo / Branch / Base: `hyun02063185-AX-beginner/Codyssey_B5-1` / `feature/b51-peer-demo` / `main` `9ec73222f2daab6c7179f5f21260e53493d50ad6` (PR #3 병합). 최종 HEAD는 `git log -1 --format=%H`로 확인한다.
 - 구현 기준: `ed230c5072812ebf4dd8eb1bcaa95ed4bbd6cf6c` (M1.3). `mini_redis/`와 `tests/`는 이 커밋과 같다.
 - Notion 미션 카드 / 운영 표준: https://app.notion.com/p/3d462d4e038081219a0fc3358bbdf9f0 / v1.4 https://app.notion.com/p/42962d4e03808166a75fd2f5383b0d9e
-- Phase / Gate: **M2.3 학습 준비 완료 — Owner 검토 및 직접 학습 대기**. AI 사전평가 2차 17/17 PASS (남은 기회 1회). START_GATE = PASS. FEATURE_GATE = PARTIAL (C-01 Python 3.8 실제 실행 미검증). 스토리 게이트는 기존 상태 유지.
+- Phase / Gate: **M2.4 로컬 커밋 완료 — Owner 검수 대기**. AI 사전평가 2차 17/17 PASS 유지(재평가하지 않음, 남은 기회 1회). START_GATE = PASS. FEATURE_GATE = PARTIAL (C-01 Python 3.8 실제 실행 미검증). 스토리 게이트는 기존 상태 유지.
 - Environment: Windows 11 (10.0.26300) · Python 3.14.6
 
-## 0. M2.3 작업 기록 (2026-12-25)
+## 0. M2.4 작업 기록 (2026-12-28)
+
+### 결과
+
+- 실행: `python scripts/demo.py` (메뉴 6개), 시작 전 점검: `python scripts/demo.py --auto` (가상 시계)
+- 신규: [scripts/demo.py](../../scripts/demo.py), [scripts/test_demo.py](../../scripts/test_demo.py), [시연 안내서](../peer-demo.md), [자동 점검 화면](../evidence/m2.4/demo-auto-windows.txt)
+- 수정: README(실행 방법·학습 순서·상태), [상세 가이드](../peer-review.md)(맨 위 안내 한 문단), evidence, 이 문서
+- 보호 확인: `mini_redis/`, `tests/`, 설계, M2.2 측정 결과, AI 평가 1·2차 기록, 심화 자료 변경 없음. 스토리 파일럿, 기술용어사전, My Tech Story 스킬, B4-2 저장소도 수정하지 않았다.
+
+### 구현 판단
+
+| 항목 | 선택과 이유 |
+| --- | --- |
+| 안내서 위치 | B4-2처럼 `peer-review.md`를 바꾸지 않고 `peer-demo.md`를 새로 만들었다. AI 평가 기록이 기존 절 앵커를 근거로 연결하기 때문이다 |
+| 테스트 위치 | `scripts/`에 두어 기존 `discover -s tests` = 121개 기록을 유지했다 |
+| 명령 실행 | 메뉴 1은 `python -m mini_redis` 새 프로세스. 메뉴 2~5는 제품 `repl()`에 한 줄씩 넣어 같은 저장소의 내부를 관찰한다 |
+| 내부 관찰 | 비공개 속성(`_map`, `_lru`, `_heap`)을 읽기만 한다. 제품 내부 이름이 바뀌면 시연도 함께 고쳐야 한다 |
+| 시간 | 메뉴 4의 기본은 실제 시간(약 3초). 가상 시계는 선택 또는 `--auto`에서만 쓰고 화면에 표시한다 |
+
+### 검증
+
+| 확인 | 결과 |
+| --- | --- |
+| `python -m unittest discover -s tests -v` | 121/121 PASS |
+| `python -m unittest discover -s scripts -v` | 19/19 PASS (실제 3초 대기 포함, 약 4초) |
+| 실제 Windows 콘솔 (에이전트 입력) | 한글, 실제 시간 TTL, Ctrl-C 복귀·종료 확인. 이 과정에서 찾은 Ctrl-C 결함 1건 수정 |
+| 문서 상대 링크·절 앵커 | Markdown 16개, 링크 414개, 누락 0 |
+
+### 미검증
+
+- **Mac 실행**, Python 3.8 실제 실행 (문법 검사만 통과)
+- 사람이 직접 진행한 시연, 전체 소요 시간, 강의용 큰 글씨·프로젝터 화면
+- 한글 입력기 조합 중의 키 입력 (`ㅡ`, `ㅂ`을 `m`, `q`로 받는 처리는 자동 테스트만 확인)
+
+### 다음 작업
+
+1. **Owner:** 시연 프로그램 직접 실행·검수 후 push·병합 결정 — `git push origin feature/b51-peer-demo` (**OWNER_PENDING**)
+2. 교육장 Mac에서 `python3 scripts/demo.py --auto` 확인
+3. Owner 직접 학습·자기 설명·동료평가 후 [기록란](../peer-review.md#8-동료평가-기록) 작성
+4. Notion 카드에 M2.4 상태 반영 (에이전트는 수정하지 않음)
+
+- WORK_LEVEL: L2 · LEAD_AGENT: Claude Opus 5.6 단독 · REVIEW_AGENT: pending (Owner) · REUSED_BASELINE: `9ec7322`, 구현 `ed230c5` · USAGE: 미측정 · TOKEN_WASTE_OBSERVED: none
+
+---
+
+아래는 이전 단계의 기록이며 상태 문구는 작성 당시 기준이다. M2.3 브랜치는 이후 PR #3으로 main에 병합되었다.
+
+## 0-0. M2.3 작업 기록 (2026-12-25)
 
 ### 준비 완료와 직접 수행의 구분
 

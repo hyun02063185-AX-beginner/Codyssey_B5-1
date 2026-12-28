@@ -39,11 +39,15 @@
 | 2026-12-25 | AI 사전평가 2차 (Owner 전달) | 네이토 AI 평가 23:24:12, 17/17 PASS, #15~17 FAIL → PASS, 남은 기회 1회. 개선 의견은 Owner 요약으로 기록 | [2차 기록](ai-assessment-r2.md) | 100% |
 | 2026-12-25 | M2.3 TTL 계산 예시 확인 | Store에 고정 시계를 넣어 EXPIRE 5 이후 100.3초 → 4, 104.5초 → 0, 105.0초 → -2 확인 (시작 100.0초) | [학습 5.2](../learning-guide.md#52-이-프로그램에서-ttl을-저장하는-방법) | 일치 |
 | 2026-12-25 | M2.3 회귀 | `python -B -m unittest discover -s tests` → 121개 OK. `git diff --exit-code 68b8e8a -- mini_redis tests docs/evidence docs/advanced-topics.md docs/design docs/mission/ai-assessment-r1.md` → 0 | 작업 브랜치 `docs/b51-learning-ready` | 121/121 PASS, 보호 대상 변경 없음 |
+| 2026-12-28 | M2.4 시연 프로그램 테스트 | `python -m unittest discover -s scripts` (Windows, Python 3.14.6) → Ran 19 tests in 4.178s, OK. 실제 3초 TTL 대기, 관찰 전후 상태 동일, 메뉴 복귀·종료·오류·화면 폭 48·80·120칸 포함 | [test_demo.py](../../scripts/test_demo.py) | 19/19 PASS |
+| 2026-12-28 | M2.4 자동 점검 화면 | `python scripts/demo.py --auto` → 5개 중 5개 메뉴 완료. **TTL은 가상 시계** | [demo-auto-windows.txt](../evidence/m2.4/demo-auto-windows.txt) | 완료 |
+| 2026-12-28 | M2.4 실제 콘솔 확인 | 에이전트가 숨은 Windows 콘솔과 ConPTY에 키를 입력. 한글 입출력, 메뉴 4 실제 시간 전체 진행, 프롬프트·만료 대기 중 Ctrl-C → 메뉴, 메뉴에서 Ctrl-C → 종료 코드 0. Ctrl-C 흐름 5회 반복. 처음에는 종료 때 Traceback이 나와 `read_line`에서 수정함 | 임시 스크립트로 실행, 로그는 저장소에 없음 | 일치 |
+| 2026-12-28 | M2.4 회귀 | `python -m unittest discover -s tests -v` → 121개 OK. `git diff --exit-code ed230c5 -- mini_redis tests` → 0 | 작업 브랜치 `feature/b51-peer-demo` | 121/121 PASS, 제품·기존 테스트 변경 없음 |
 
-2026-12-14~25의 실행은 모두 에이전트 검증이며 Owner 직접 수행 기록은 없다. AI 사전평가 1·2차 결과는 Owner가 전달했고, 3차 평가는 하지 않았다.
+2026-12-14~28의 실행은 모두 에이전트 검증이며 Owner 직접 수행 기록은 없다. AI 사전평가 1·2차 결과는 Owner가 전달했고, 3차 평가는 하지 않았다.
 
 ## 예정 (미실시)
 
-- Python 3.8 실행 (M-03), 교육장 Mac 재개 (M-04)
+- Python 3.8 실행 (M-03), 교육장 Mac 재개 (M-04). 자동 시연 프로그램의 Mac·3.8 실행도 포함
 - Owner 직접 타이핑 실습·학습 확인·동료평가·제출 (M-01·M-02 및 2026-12-22 시연 검증은 에이전트 실행)
 - FEATURE_GATE Owner 판정

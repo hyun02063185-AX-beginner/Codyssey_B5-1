@@ -4,10 +4,21 @@
 - Repo / Branch / Base: `hyun02063185-AX-beginner/Codyssey_B5-1` / `feature/b51-peer-demo` / `main` `9ec73222f2daab6c7179f5f21260e53493d50ad6` (PR #3 병합). 최종 HEAD는 `git log -1 --format=%H`로 확인한다.
 - 구현 기준: `ed230c5072812ebf4dd8eb1bcaa95ed4bbd6cf6c` (M1.3). `mini_redis/`와 `tests/`는 이 커밋과 같다.
 - Notion 미션 카드 / 운영 표준: https://app.notion.com/p/3d462d4e038081219a0fc3358bbdf9f0 / v1.4 https://app.notion.com/p/42962d4e03808166a75fd2f5383b0d9e
-- Phase / Gate: **M2.4 로컬 커밋 완료 — Owner 검수 대기**. AI 사전평가 2차 17/17 PASS 유지(재평가하지 않음, 남은 기회 1회). START_GATE = PASS. FEATURE_GATE = PARTIAL (C-01 Python 3.8 실제 실행 미검증). 스토리 게이트는 기존 상태 유지.
+- Phase / Gate: **M2.4 원격 Push 완료 — Owner 검수 및 PR 결정 대기** (PR 미생성). 다음 작업은 **M2.5**. AI 사전평가 2차 17/17 PASS 유지(재평가하지 않음, 남은 기회 1회). START_GATE = PASS. FEATURE_GATE = PARTIAL (C-01 Python 3.8 실제 실행 미검증). 스토리 게이트는 기존 상태 유지.
 - Environment: Windows 11 (10.0.26300) · Python 3.14.6
 
 ## 0. M2.4 작업 기록 (2026-12-28)
+
+### 원격 상태 (2026-12-28 실측, 이 정비 커밋 이전 기준)
+
+| 항목 | 값 |
+| --- | --- |
+| 원격 `feature/b51-peer-demo` | `702a9f06d2af5564c799a032d506be754976efde` — M2.4 Push 완료 |
+| 원격 `main` | `9ec73222f2daab6c7179f5f21260e53493d50ad6` |
+| main 대비 | ahead 2 / behind 0 |
+| PR | 미생성 — Owner 검수 및 PR 결정 대기 |
+
+이 상태를 기록한 RESUME 정비 커밋은 `702a9f0` 위의 로컬 커밋이며, Push는 **OWNER_PENDING**이다.
 
 ### 결과
 
@@ -43,10 +54,11 @@
 
 ### 다음 작업
 
-1. **Owner:** 시연 프로그램 직접 실행·검수 후 push·병합 결정 — `git push origin feature/b51-peer-demo` (**OWNER_PENDING**)
-2. 교육장 Mac에서 `python3 scripts/demo.py --auto` 확인
-3. Owner 직접 학습·자기 설명·동료평가 후 [기록란](../peer-review.md#8-동료평가-기록) 작성
-4. Notion 카드에 M2.4 상태 반영 (에이전트는 수정하지 않음)
+1. **M2.5 — 동료평가 자동 시연 프로그램의 화면 진행 및 조작 방식 개선** (미착수). 세부 방향은 Notion 미션 카드의 "다음 액션"을 따른다.
+2. **Owner:** RESUME 정비 커밋 push — `git push origin feature/b51-peer-demo` (**OWNER_PENDING**)
+3. **Owner:** M2.4 시연 프로그램 직접 실행·검수, PR 생성·병합 여부 결정
+4. 교육장 Mac에서 `python3 scripts/demo.py --auto` 확인
+5. Owner 직접 학습·자기 설명·동료평가 후 [기록란](../peer-review.md#8-동료평가-기록) 작성
 
 - WORK_LEVEL: L2 · LEAD_AGENT: Claude Opus 5.6 단독 · REVIEW_AGENT: pending (Owner) · REUSED_BASELINE: `9ec7322`, 구현 `ed230c5` · USAGE: 미측정 · TOKEN_WASTE_OBSERVED: none
 

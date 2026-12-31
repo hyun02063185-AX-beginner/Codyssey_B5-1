@@ -1,4 +1,15 @@
-# RESUME — B5-1 Mini Redis / M2.5 시연 프로그램 화면 진행 개선
+# RESUME — B5-1 Mini Redis
+
+## 2026-12-31 (KST) · 학습자 직접 실습 기록 (최신)
+
+- Repo / Branch / Base: `hyun02063185-AX-beginner/Codyssey_B5-1` / `docs/b51-learner-practice` / `main` `e7492be938d9c83fa8f1149cc2336fe599488c18` (PR #5 병합)
+- Owner가 교육장 Mac에서 직접 실습한 결과를 [실습 가이드 §7](../hands-on-guide.md#7-학습자-기록)에 기록했다. 전달받은 값은 모두 가이드의 원리와 일치한다.
+- **바꾼 것:** 문서만(실습 가이드, 학습 가이드 §8, README 상태, 실행 증거, 자체 점검 색인, 이 문서). `mini_redis/`, `tests/`, `scripts/`는 변경 없음.
+- **Gate:** START_GATE = PASS. FEATURE_GATE = PARTIAL — 남은 것은 Python 3.8 실제 실행(C-01)이다. 교육장 Mac에는 시스템 Python 3.9.6만 확인했고 3.8은 설치하지 않았다. 스토리 게이트는 기술용어사전 저장소의 `reports/b51-story-learning-refine/RESUME.md`에서 판정한다.
+- **미완료:** 자기 설명 일곱 질문의 답변 기록, 동료평가, 제출, 시연 프로그램의 Mac 검증 기록.
+- **다음:** Owner push → PR 병합. `git push origin docs/b51-learner-practice`
+
+## 이전 기록 — M2.5 시연 프로그램 화면 진행 개선
 
 - Updated: 2026-12-29 (KST)
 - Repo / Branch / Base: `hyun02063185-AX-beginner/Codyssey_B5-1` / `feature/b51-demo-ux` / `main` `ce8ed0859d4991e814b1a1a75e03e0475a76cefb` (PR #4 병합). 최종 HEAD는 `git log -1 --format=%H`로 확인한다.

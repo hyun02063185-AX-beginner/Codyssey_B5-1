@@ -1,6 +1,29 @@
 # RESUME — B5-1 Mini Redis
 
-## 2026-12-31 (KST) · 학습자 직접 실습 기록 (최신)
+## 2026-12-31 (KST) · 미션 제작 종료, 동료평가 대기 (최신)
+
+- Repo / Branch / Base: `hyun02063185-AX-beginner/Codyssey_B5-1` / `docs/b51-closeout` / `main` `e0eccbe58d7c0928767321bb13cb9c90dadc3c74` (PR #6 병합)
+- **단계:** 제품, 시연 프로그램, 학습 자료, 학습자 직접 실습 기록이 모두 main에 있다. [정식 미션 스토리](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story)도 공개되었다(기술용어사전 PR #80, `d268dae`). 스토리의 게이트와 공개 확인은 [기술용어사전 RESUME](https://github.com/hyun02063185-AX-beginner/codyssey-mission-tech-glossary/blob/main/reports/b51-story-learning-refine/RESUME.md)에 기록한다.
+
+| 항목 | 상태 |
+| --- | --- |
+| START_GATE | PASS |
+| FEATURE_GATE | **PARTIAL** — 남은 것은 Python 3.8 실제 실행(C-01, M-03)뿐이다 |
+| 학습자 직접 실습 | 완료(2026-12-31, 교육장 Mac). [실습 가이드 §7](../hands-on-guide.md#7-학습자-기록) |
+| 자기 설명 답변 기록 | **미완료** — [학습 가이드 §8](../learning-guide.md#8-자기-설명-확인) |
+| 동료평가·제출 | **미완료** — [기록란](../peer-review.md#8-동료평가-기록)은 평가 뒤 학습자가 작성한다 |
+| AI 사전평가 | 2차 17/17 PASS 유지. 다시 실행하지 않음(남은 기회 1회) |
+
+- **Python 3.8 확인 (Windows 11):** `py -0p`에는 3.14 계열 2개만 나온다. 실행 경로, 표준 설치 폴더, 레지스트리에도 3.8은 없다(3.13과 3.14만 있음). 강제로 설치하지 않았고 **미검증을 유지**한다. 3.8이 없으므로 제품 테스트, 시연 테스트, 자동 시연도 이번에 실행하지 않았다.
+- **재사용한 검증:** Windows Python 3.14.6에서 제품 121/121, 시연 31/31, `--auto` 5/5(2026-12-29). `mini_redis/`와 `tests/`는 `ed230c5`, `scripts/`는 `5bc4fdd`와 차이가 없음을 `git diff`로 확인했다.
+- **바꾼 것:** README의 진행 상태와 이 문서만. 제품 코드, 테스트, 시연 프로그램, 시연 안내서는 변경 없음.
+- **미검증:** Python 3.8 실제 실행, 시연 프로그램의 Mac 화면 조작.
+- **다음:** ① Owner push `git push origin docs/b51-closeout` → PR 병합 ② 자기 설명 답변 기록 ③ 동료평가와 제출. 평가에서 나온 의견은 **별도의 유지보수 작업**으로 영향 범위만 고친다. Python 3.8을 쓸 수 있는 환경이 생기면 `python -m unittest discover -s tests`, `python -m unittest discover -s scripts`, `python scripts/demo.py --auto`를 실행하고 FEATURE_GATE를 다시 판정한다.
+- WORK_LEVEL: L1 · Claude Opus 5.6 단독
+
+## 2026-12-31 (KST) · 학습자 직접 실습 기록
+
+> 작성 당시 기준이다. 이후 PR #6으로 main에 병합되었다.
 
 - Repo / Branch / Base: `hyun02063185-AX-beginner/Codyssey_B5-1` / `docs/b51-learner-practice` / `main` `e7492be938d9c83fa8f1149cc2336fe599488c18` (PR #5 병합)
 - Owner가 교육장 Mac에서 직접 실습한 결과를 [실습 가이드 §7](../hands-on-guide.md#7-학습자-기록)에 기록했다. 전달받은 값은 모두 가이드의 원리와 일치한다.
@@ -10,6 +33,8 @@
 - **다음:** Owner push → PR 병합. `git push origin docs/b51-learner-practice`
 
 ## 이전 기록 — M2.5 시연 프로그램 화면 진행 개선
+
+> 작성 당시 기준이다. 이후 PR #5(`e7492be`)로 main에 병합되었으므로 아래의 Push 대기는 끝난 상태이다.
 
 - Updated: 2026-12-29 (KST)
 - Repo / Branch / Base: `hyun02063185-AX-beginner/Codyssey_B5-1` / `feature/b51-demo-ux` / `main` `ce8ed0859d4991e814b1a1a75e03e0475a76cefb` (PR #4 병합). 최종 HEAD는 `git log -1 --format=%H`로 확인한다.

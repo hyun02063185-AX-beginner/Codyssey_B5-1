@@ -69,11 +69,13 @@ python -m unittest discover -s scripts -v
 | --- | --- |
 | M1.3 필수 기능 | 구현 완료. F-01~F-39 PASS, F-40 참고 예시 재현 PASS |
 | Windows 재검증 | 2026-12-25, Python 3.14.6에서 자동 테스트 121/121 PASS. 기존 2026-12-22 실제 CLI 12개 시나리오와 문서 대조 완료 |
-| 자동 시연 프로그램 | Windows 검증 완료(2026-12-28). Mac·Python 3.8 실제 실행 미검증 |
+| 자동 시연 프로그램 | Windows 검증 완료(2026-12-29, M2.5): 시연 테스트 31/31, `--auto` 5/5. Mac에서는 에이전트가 `--auto` 5/5만 확인했고(2026-12-30, Python 3.9.6, [기록](https://github.com/hyun02063185-AX-beginner/codyssey-mission-tech-glossary/blob/main/reports/b51-story-learning-refine/RESUME.md)) 화면 조작은 미확인. Python 3.8 실제 실행 미검증 |
 | START_GATE | PASS ([착수 근거](docs/mission/START.md)) |
 | FEATURE_GATE | PARTIAL — Python 3.8 인터프리터 실제 실행 미검증(3.8 문법 검사 PASS) |
 | 학습 준비 | 완료 — 학습·실습·심화·시연 자료와 실행 로그 연결 (에이전트 작성·검증) |
 | 학습자 직접 수행 | **일부 완료** — 직접 실습 완료(2026-12-31, 교육장 Mac, [기록](docs/hands-on-guide.md#7-학습자-기록)). 자기 설명 기록 없음, 동료평가·제출 미진행. AI 평가 통과와 별개이다 |
+| 미션 스토리 | **공개 완료**(2026-12-31) — [본편 19장면과 사이드 퀘스트 4종](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story). 게이트 판정은 [기술용어사전 저장소의 기록](https://github.com/hyun02063185-AX-beginner/codyssey-mission-tech-glossary/blob/main/reports/b51-story-learning-refine/RESUME.md)에서 관리한다 |
+| 현재 단계 | **미션 제작 종료, 동료평가 대기** — 평가에서 나온 의견은 별도의 유지보수 작업으로 반영한다 |
 | AI 사전평가 | **완료 — 2차 17/17 PASS (100%, 2026-12-25)**. 1차 14/17에서 #15~17 전환, 남은 기회 1회 ([2차 기록](docs/mission/ai-assessment-r2.md)) |
 
 ## 설계 및 실행 근거

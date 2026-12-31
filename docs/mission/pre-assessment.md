@@ -13,7 +13,7 @@
 | 최소 힙 기반 TTL 만료 | [minheap.py](../../mini_redis/minheap.py) `peek/push/pop`, `_heapify_up/down`; [store.py](../../mini_redis/store.py) `expire/ttl`, `_purge_expired`, `_expire_if_needed`. 가장 이른 후보 O(1) 조회, 현재 기한 비교·stale 폐기 | [test_minheap.py](../../tests/test_minheap.py) T-HP-01~08: 순서·튜플·2배 확장. [test_ttl.py](../../tests/test_ttl.py) T-TTL-01~14: FakeClock 경계, 덮어쓰기·재삽입·재설정·동시각 | M1.3 실제 3.5초 및 M2 실제 5.5초/3.5초 대기: nil/-2, 덮어쓴 값·재삽입 키·새 기한 보존. 학습 §5·6, 실습 §5, 시연 §5·6. 힙 순서·중복 조건은 단위 테스트로 확인 |
 | 메모리 제한과 used_memory 갱신·LRU 제거 | [store.py](../../mini_redis/store.py) `_entry_nbytes`, `set`, `_remove_entry`, `_evict_until_fit`, `set_maxmemory/info_memory`. 만료 선행 정리 → OOM 판단 → 크기 증감 → 뒤 노드 반복 제거·evicted 누적 | [test_memory_lru.py](../../tests/test_memory_lru.py) T-MEM-01~07, T-LRU-05~09 및 [test_ttl.py](../../tests/test_ttl.py) T-TTL-07: 만료 우선, 여러 키 제거, OOM 보존, UTF-8 | M2 LRU A/B·한도 축소·OOM·UTF-8: 22/24, 13/14, 15/24/9/0바이트. 학습 §4·6, 실습 §3~4, 시연 §3~4·6. 한도 축소 즉시 제거는 D-11 |
 
-4개 목표를 설명할 구현·테스트·자료가 확인되었다. 학습자의 직접 실습과 자기 설명은 미진행이다. [학습 가이드 §8](../learning-guide.md#8-자기-설명-확인)과 [동료평가 기록](../peer-review.md#8-동료평가-기록)에 실제 학습 결과를 기록한다.
+4개 목표를 설명할 구현·테스트·자료가 확인되었다. 학습자의 직접 실습은 2026-12-31에 완료했고([실습 기록](../hands-on-guide.md#7-학습자-기록)) 자기 설명은 기록이 없다. [학습 가이드 §8](../learning-guide.md#8-자기-설명-확인)과 [동료평가 기록](../peer-review.md#8-동료평가-기록)에 실제 학습 결과를 기록한다.
 
 ## 2. 필수 기능과 개발 제약
 

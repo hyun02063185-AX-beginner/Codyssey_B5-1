@@ -73,7 +73,7 @@ python -m unittest discover -s scripts -v
 | START_GATE | PASS ([착수 근거](docs/mission/START.md)) |
 | FEATURE_GATE | PARTIAL — Python 3.8 인터프리터 실제 실행 미검증(3.8 문법 검사 PASS) |
 | 학습 준비 | 완료 — 학습·실습·심화·시연 자료와 실행 로그 연결 (에이전트 작성·검증) |
-| 학습자 직접 수행 | **미진행** — Owner 직접 실습, 자기 설명, 동료평가, 제출. AI 평가 통과와 별개이다 |
+| 학습자 직접 수행 | **일부 완료** — 직접 실습 완료(2026-12-31, 교육장 Mac, [기록](docs/hands-on-guide.md#7-학습자-기록)). 자기 설명 기록 없음, 동료평가·제출 미진행. AI 평가 통과와 별개이다 |
 | AI 사전평가 | **완료 — 2차 17/17 PASS (100%, 2026-12-25)**. 1차 14/17에서 #15~17 전환, 남은 기회 1회 ([2차 기록](docs/mission/ai-assessment-r2.md)) |
 
 ## 설계 및 실행 근거

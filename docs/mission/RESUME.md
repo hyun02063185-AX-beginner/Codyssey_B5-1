@@ -1,6 +1,18 @@
 # RESUME — B5-1 Mini Redis
 
-## 2026-12-31 (KST) · 미션 제작 종료, 동료평가 대기 (최신)
+## 2027-01-02 (KST) · 시연 안내를 미션 스토리 개선안에 맞춤 (최신)
+
+- Repo / Branch / Base: `hyun02063185-AX-beginner/Codyssey_B5-1` / `docs/b51-demo-story-alignment` / `main` `6baa50b`
+- **바꾼 것:** `scripts/demo.py`의 `SCENES`, 메뉴별 관련 장면, 장면 안내 문구. `docs/peer-demo.md`의 메뉴별 장면과 §D 대응표(공개 주소 연결, 사이드 퀘스트 표 추가). README의 스토리 상태.
+- **바꾸지 않은 것:** 시연 메뉴 5개, 실행하는 명령과 결과, 화면 이동. `mini_redis/`, `tests/`, 설계, AI 평가 기록, `docs/evidence/`의 과거 기록.
+- **확인:** 제품 121/121, 시연 31/31, `--auto` 5/5(Mac, 시스템 Python 3). 변경 전후의 `--auto` 출력은 메뉴 끝의 장면 안내만 다르다.
+- **AI 사전평가:** 2차 17/17 PASS 유지. 다시 실행하지 않음.
+- **병합 순서:** 스토리 개선안(기술용어사전 `content/b51-story-learning-refinement`)이 게시된 다음 이 브랜치를 병합한다. 먼저 병합하면 안내서의 `I0` 링크가 공개 화면의 강의 소개로 열린다.
+- **미검증:** Python 3.8 실제 실행, 시연 프로그램의 Mac 화면 조작.
+- **다음:** ① Owner 최종 구현 검토 ② 승인 뒤 Owner push `git push origin docs/b51-demo-story-alignment`와 PR 병합 ③ 자기 설명 답변 기록, 동료평가와 제출.
+- WORK_LEVEL: L1 · Claude Opus 5.6
+
+## 2026-12-31 (KST) · 미션 제작 종료, 동료평가 대기
 
 - Repo / Branch / Base: `hyun02063185-AX-beginner/Codyssey_B5-1` / `docs/b51-closeout` / `main` `e0eccbe58d7c0928767321bb13cb9c90dadc3c74` (PR #6 병합)
 - **단계:** 제품, 시연 프로그램, 학습 자료, 학습자 직접 실습 기록이 모두 main에 있다. [정식 미션 스토리](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story)도 공개되었다(기술용어사전 PR #80, `d268dae`). 스토리의 게이트와 공개 확인은 [기술용어사전 RESUME](https://github.com/hyun02063185-AX-beginner/codyssey-mission-tech-glossary/blob/main/reports/b51-story-learning-refine/RESUME.md)에 기록한다.

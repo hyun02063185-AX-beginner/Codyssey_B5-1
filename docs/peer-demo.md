@@ -65,11 +65,11 @@ Mac에서 `python` 명령이 없으면 `python3 scripts/demo.py`를 사용한다
 
 | 메뉴 | 화면에서 볼 것 | 말할 것 | 스토리 장면 | 상세 가이드 |
 | --- | --- | --- | --- | --- |
-| 1. 기본 동작·오류 | `DBSIZE`의 변화, 오류 4종 뒤의 정상 응답, 재실행 뒤 `(nil)` | 키로 값을 저장하고 찾는다. 잘못된 입력을 알리고 계속 동작한다. 데이터는 메모리에만 있다. | S01, S02, S12 | [§2](peer-review.md#2-시연-1--기본-저장조회삭제와-cli) |
-| 2. 해시맵 | 저장과 조회의 같은 해시값, 버킷 1의 `user:3 <-> 이름`, 버킷 8 → 16개 | 위치를 계산하므로 전체를 뒤지지 않는다. 충돌한 키는 체인에 함께 둔다. 적재율이 0.75를 넘으면 늘리고 위치를 다시 계산한다. | S03, S04, S05 | [§9.1](peer-review.md#91-이미-통과한-14개-항목) 7~9번 |
-| 3. 메모리·LRU | GET 유무에 따라 제거된 키와 22B / 24B, 한도 축소, OOM | 조회한 키는 맨 앞으로 옮겨진다. 넘치면 맨 뒤부터 제거한다. 하나가 한도보다 크면 거부하고 기존 값을 지킨다. | S06, S07, S08 | [§3](peer-review.md#3-시연-2--메모리-제한과-lru) |
-| 4. TTL·최소 힙 | 힙의 루트, `오래된 레코드`, 명령 전후의 해시맵, `evicted_keys` 0과 1 | 가장 이른 기한이 루트에 있다. 기한이 지나도 다음 명령 때 정리한다. 만료와 LRU 제거는 이유가 다르다. | S09, S10, S11 | [§5](peer-review.md#5-시연-4--ttl과-lazy-deletion) |
-| 5. 심화 | 많이 쓴 `a`의 제거, 10만 개 기록, 힙 레코드 3개와 8B | 구현한 것은 LRU와 공식 계산식이다. LFU, 샤딩, 다른 메모리 모델은 바꾼다면 어떻게 될지 설명한다. | 직접 다루는 장면 없음. 출발점은 S07, S08, S14 | [§9.2~9.4](peer-review.md#92-15-lru를-lfu로-바꾼다면) |
+| 1. 기본 동작·오류 | `DBSIZE`의 변화, 오류 4종 뒤의 정상 응답, 재실행 뒤 `(nil)` | 키로 값을 저장하고 찾는다. 잘못된 입력을 알리고 계속 동작한다. 데이터는 메모리에만 있다. | S01, S02, S12 · 배경 I0, I1 | [§2](peer-review.md#2-시연-1--기본-저장조회삭제와-cli) |
+| 2. 해시맵 | 저장과 조회의 같은 해시값, 버킷 1의 `user:3 <-> 이름`, 버킷 8 → 16개 | 위치를 계산하므로 전체를 뒤지지 않는다. 충돌한 키는 체인에 함께 둔다. 적재율이 0.75를 넘으면 늘리고 위치를 다시 계산한다. | S03, S04, S05 · 더 알아보기 SQ2 | [§9.1](peer-review.md#91-이미-통과한-14개-항목) 7~9번 |
+| 3. 메모리·LRU | GET 유무에 따라 제거된 키와 22B / 24B, 한도 축소, OOM | 조회한 키는 맨 앞으로 옮겨진다. 넘치면 맨 뒤부터 제거한다. 하나가 한도보다 크면 거부하고 기존 값을 지킨다. | N3, S06, S07, S08 · 더 알아보기 SQ3 | [§3](peer-review.md#3-시연-2--메모리-제한과-lru) |
+| 4. TTL·최소 힙 | 힙의 루트, `오래된 레코드`, 명령 전후의 해시맵, `evicted_keys` 0과 1 | 가장 이른 기한이 루트에 있다. 기한이 지나도 다음 명령 때 정리한다. 만료와 LRU 제거는 이유가 다르다. | S09, S10, S11 · 더 알아보기 SQ4 | [§5](peer-review.md#5-시연-4--ttl과-lazy-deletion) |
+| 5. 심화 | 많이 쓴 `a`의 제거, 10만 개 기록, 힙 레코드 3개와 8B | 구현한 것은 LRU와 공식 계산식이다. LFU, 샤딩, 다른 메모리 모델은 바꾼다면 어떻게 될지 설명한다. | 직접 다루는 장면 없음. 출발점은 S07, S08, S14 · 더 알아보기 SQ1, SQ3 | [§9.2~9.4](peer-review.md#92-15-lru를-lfu로-바꾼다면) |
 
 메뉴 4는 **실제 시간**(약 3초 대기)과 **가상 시계**(대기 없음) 중에서 고른다. 동료평가에서는 실제 시간을 권한다. 설명하는 동안 기한이 먼저 지나도 다음 명령을 실행하기 전까지 내부 상태는 그대로이므로 이어서 관찰할 수 있다.
 
@@ -87,24 +87,39 @@ python scripts/demo.py --auto
 
 ## D. 미션 스토리 장면 대응표
 
-장면 번호와 제목은 로컬 My Tech Story 파일럿(Mission Preview, `62ee59d`)을 따른다. 공개 주소는 아직 없다. 정식 스토리에서 장면이 바뀌면 이 표와 `scripts/demo.py`의 `SCENES`를 함께 고친다.
+장면 번호와 제목은 기술용어사전의 [B5-1 미션 스토리](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story)를 따른다. 본편 18장면과 사이드 퀘스트 4종이다. 스토리에서 장면이 바뀌면 이 표와 `scripts/demo.py`의 `SCENES`를 함께 고친다.
+
+> 이 표는 2027-01-02의 개선안을 따른다. 개선안이 게시되기 전의 공개 화면은 19장면이며 `I0`이 아직 없다. `S01`~`S14`의 번호와 제목은 두 구성이 같다.
 
 | 장면 | 제목 | 메뉴 |
 | --- | --- | --- |
-| S01 | 명령으로 값을 기억하는 저장소 | 1 |
-| S02 | 입력 한 줄이 저장 명령이 되기까지 | 1 |
-| S03 | 키를 버킷 위치로 바꾸는 해시맵 | 2 |
-| S04 | 충돌한 키를 연결해서 보관하기 | 2 |
-| S05 | 버킷 배열이 커지는 조건 | 2 |
-| S06 | 사용 순서를 기억하는 이중 연결 리스트 | 3 |
-| S07 | 저장 용량이 얼마나 남았을까 | 3, 5 |
-| S08 | 한도 초과와 LRU 제거 | 3, 5 |
-| S09 | 값에 만료 시각 붙이기 | 4 |
-| S10 | 가장 이른 시각은 최소 힙의 루트에 있다 | 4 |
-| S11 | 오래된 만료 알림과 실제 만료 처리 | 4 |
-| S12 | 삭제와 조회 명령으로 일관성 확인하기 | 1 |
-| S13 | 실행 기록으로 확인하고 나의 실습 준비하기 | 시연 전 [직접 실습](hands-on-guide.md) |
-| S14 | 명령 하나가 세 자료구조를 만나는 곳 | 5, 전체 마무리 |
+| [I0](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=I0) | Redis의 탄생과 자료구조의 선택 | 1 (배경) |
+| [I1](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=I1) | Redis와 캐시 | 1 (배경) |
+| [S01](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=S01) | 키와 값의 저장 | 1 |
+| [S02](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=S02) | 입력 한 줄의 처리 과정 | 1 |
+| [S03](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=S03) | 키와 버킷 번호 | 2 |
+| [S04](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=S04) | 두 가지 충돌과 체이닝 | 2 |
+| [S05](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=S05) | 버킷 배열의 확장 조건 | 2 |
+| [N1](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=N1) | 삭제 뒤의 버킷 배열 | 직접 실행하지 않음. 메뉴 2의 확장과 비교해 설명 |
+| [N3](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=N3) | 사용 순서와 이중 연결 리스트 | 3 |
+| [S06](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=S06) | 조회와 사용 순서 | 3 |
+| [S07](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=S07) | 저장 용량과 메모리 한도 | 3, 5 |
+| [S08](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=S08) | 한도 초과와 LRU 제거 | 3, 5 |
+| [S09](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=S09) | 값의 유효 기간 | 4 |
+| [S10](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=S10) | 최소 힙의 트리와 배열 | 4 |
+| [S11](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=S11) | 오래된 알림과 실제 만료 | 4 |
+| [S12](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=S12) | 삭제 전후의 상태 확인 | 1 |
+| [S13](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=S13) | 실행 기록과 나의 실습 | 시연 전 [직접 실습](hands-on-guide.md) |
+| [S14](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=S14) | 세 자료구조의 협력 | 5, 전체 마무리 |
+
+사이드 퀘스트는 시연하지 않는다. 시연 중에 더 깊은 질문이 나오면 아래 화면을 열어 그림으로 설명한다.
+
+| 사이드 퀘스트 | 제목 | 함께 볼 메뉴 | 이런 질문에 |
+| --- | --- | --- | --- |
+| [SQ1](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=SQ1) | 시간 복잡도와 알고리즘 비용 | 5 | O(1)과 O(log n)은 무엇이 다른가? 확장이 일어나도 왜 O(1)이라고 하는가? |
+| [SQ2](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=SQ2) | 해시 함수와 해시맵 | 2 | 해시값은 어떻게 만드는가? 충돌은 왜 생기는가? 비밀번호의 해시와 같은가? |
+| [SQ3](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=SQ3) | 배열과 연결 리스트 | 3, 5 | 왜 배열이 아니라 이중 연결 리스트인가? 메모리는 얼마나 더 쓰는가? |
+| [SQ4](https://hyun02063185-ax-beginner.github.io/codyssey-mission-tech-glossary/#/missions/main-M09/story?screen=SQ4) | 트리와 최소 힙 | 4 | 전부 정렬하지 않고 가장 이른 만료를 어떻게 아는가? |
 
 스토리의 예시 값은 시연과 일부 다르다. 스토리 S04의 충돌 예시는 `user:9`, S09~S11의 만료 예시는 `user:2`와 `user:3`이다. 원리는 같다.
 
